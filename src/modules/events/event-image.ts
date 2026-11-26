@@ -67,7 +67,7 @@ export function validateEventImage(bytes: Uint8Array): EventImageCheck {
   return { ok: true, ext: size.ext, width: size.width, height: size.height };
 }
 
-function readImageSize(
+export function readImageSize(
   bytes: Uint8Array,
 ): { width: number; height: number; ext: "png" | "jpg" | "gif" } | null {
   return readPngSize(bytes) ?? readGifSize(bytes) ?? readJpegSize(bytes);

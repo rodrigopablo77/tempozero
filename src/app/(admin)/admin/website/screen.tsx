@@ -177,8 +177,8 @@ function HomeTab({ settings, actions }: { settings: SiteSettings; actions: Websi
                 Mostrar sección de portada
               </label>
               <label>
-                Imagen o logo (PNG) (dimensiones mínimas 1200 x 630px)
-                <input name="coverImage" type="file" accept="image/png" />
+                Imagen o logo (PNG o JPG) (dimensiones mínimas 1200 x 630px)
+                <input name="coverImage" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
               </label>
               <p className="hint">Este archivo también actualiza el logo del panel (superior izquierda).</p>
               {settings.coverImage ? (
@@ -236,8 +236,8 @@ function HomeTab({ settings, actions }: { settings: SiteSettings; actions: Websi
         {editing === "sponsor" ? (
           <form action={actions.addSponsor} className="stack">
             <label>
-              Logo (PNG)
-              <input name="logo" type="file" accept="image/png" required />
+              Logo (PNG o JPG)
+              <input name="logo" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" required />
             </label>
             <label>
               Nombre
@@ -285,7 +285,7 @@ function HomeTab({ settings, actions }: { settings: SiteSettings; actions: Websi
                           <input type="hidden" name="sponsorId" value={sponsor.id} />
                           <input name="name" defaultValue={sponsor.name} required />
                           <input name="siteUrl" type="url" defaultValue={sponsor.siteUrl} />
-                          <input name="logo" type="file" accept="image/png" />
+                          <input name="logo" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" />
                           <div className="inline-actions">
                             <button type="submit">Guardar</button>
                             <button type="button" className="ghost" onClick={() => setEditing(null)}>
