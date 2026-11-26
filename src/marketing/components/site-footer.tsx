@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePreferences } from "@/marketing/components/preferences";
 import { site } from "@/marketing/content/site";
@@ -22,7 +23,15 @@ export function SiteFooter() {
     <footer className="mt-auto bg-[color:var(--bg-deep)] text-white">
       <div className="container grid gap-10 py-14 md:grid-cols-[1.2fr_1fr_1fr]">
         <div>
-          <p className="display text-3xl text-[color:var(--brand)]">{site.name}</p>
+          <Link href="/" className="relative block h-20 w-[147px] overflow-hidden rounded-md">
+            <Image
+              src="/brand/tempozero.jpg"
+              alt="Tempozero"
+              fill
+              sizes="147px"
+              className="object-contain"
+            />
+          </Link>
           <p className="mt-3 max-w-sm text-white/70">{t("footer.tagline")}</p>
         </div>
 
