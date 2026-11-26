@@ -34,12 +34,16 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[color:var(--bg-deep)]/90 text-white backdrop-blur-md">
       <div className="container flex items-center justify-between gap-4 py-3">
-        <Link href="/" className="relative block h-10 w-[118px] shrink-0 sm:w-[150px]">
+        <Link
+          href="/"
+          className="relative block h-12 w-[88px] shrink-0 overflow-hidden rounded-md sm:h-14 sm:w-[103px]"
+        >
           <Image
-            src="/images/logo-lambda.png"
-            alt="LambdaScore"
+            src="/brand/tempozero.jpg"
+            alt="Tempozero"
             fill
-            className="object-contain object-left"
+            sizes="103px"
+            className="object-contain"
             priority
           />
         </Link>

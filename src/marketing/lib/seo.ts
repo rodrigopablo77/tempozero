@@ -60,7 +60,7 @@ export function organizationJsonLd() {
         name: site.name,
         legalName: site.legalName,
         url: site.url,
-        logo: `${site.url}/images/logo-lambda.png`,
+        logo: `${site.url}/brand/tempozero.jpg`,
         email: site.email,
         telephone: site.phoneDisplay,
         sameAs: site.social.map((item) => item.href),
