@@ -10,6 +10,8 @@ import { sendRegistrationConfirmationEmail } from "@/modules/events/confirmation
 import { fieldsForCompetition, listFormFields, validateCustomAnswers } from "@/modules/events/form";
 import type { ActionResult, DocumentType, ParticipantGender, ParticipantInput } from "@/modules/events/types";
 import { waiverDataFromRegistration } from "@/modules/events/waiver-data";
+import { isCategoryFieldLabel, isPhoneFieldLabel } from "@/modules/participants/helpers";
+import { upsertParticipantProfile } from "@/modules/participants/profile";
 
 const DOCUMENT_TYPES: DocumentType[] = ["ine", "curp", "rfc", "other"];
 
@@ -90,7 +92,7 @@ export async function registerParticipant(
     eventDate: event.eventDate,
   });
   if (!answersCheck.ok) return answersCheck;
-  const answersWithGender = {
+  const answersWithGender: Record<string, unknown> = {
     ...answersCheck.answers,
     [GENDER_ANSWER_KEY]: participant.gender,
   };
@@ -170,6 +172,29 @@ export async function registerParticipant(
       }
     } catch (mailError) {
       console.error("No se pudo enviar el correo de confirmación de inscripción.", mailError);
+    }
+
+    try {
+      const fields = fieldsForCompetition(await listFormFields(input.eventId), input.competitionId);
+      let phone: string | null = null;
+      let lastCategory: string | null = null;
+      for (const field of fields) {
+        const raw = answersWithGender[field.id];
+        if (raw == null || raw === "") continue;
+        if (!phone && isPhoneFieldLabel(field.label)) phone = String(raw);
+        if (!lastCategory && isCategoryFieldLabel(field.label)) lastCategory = String(raw);
+      }
+      await upsertParticipantProfile({
+        email: participant.email,
+        firstName: participant.firstName,
+        lastName: participant.lastName,
+        birthDate: participant.birthDate,
+        gender: participant.gender,
+        phone,
+        lastCategory,
+      });
+    } catch (profileError) {
+      console.error("No se pudo actualizar el directorio de participantes.", profileError);
     }
 
     return { ok: true, registrationId: created.registrationId, status: created.status, bib };
