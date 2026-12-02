@@ -9,6 +9,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed-admins": "tsx scripts/seed-admins.ts",
+    "db:seed-participants": "tsx scripts/seed-participants.ts",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
