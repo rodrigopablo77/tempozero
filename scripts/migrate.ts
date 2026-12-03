@@ -72,6 +72,10 @@ async function main() {
     console.error("DATABASE_URL (o DATABASE_URL_UNPOOLED) no está configurada.");
     process.exit(1);
   }
+  // getDb() / seed leen DATABASE_URL; en Neon el build suele traer UNPOOLED.
+  if (!process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = url;
+  }
 
   console.log("Aplicando migraciones Drizzle…");
   const client = postgres(url, { max: 1 });
@@ -82,6 +86,9 @@ async function main() {
   } finally {
     await client.end();
   }
+
+  const { seedParticipantProfiles } = await import("../src/modules/participants/seed");
+  await seedParticipantProfiles();
 }
 
 main().catch((error) => {
