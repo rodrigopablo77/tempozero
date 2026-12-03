@@ -22,7 +22,7 @@ export default async function ContactsPage({
     <div className="stack">
       <PageIntro
         title="Contactos"
-        lede="Participantes de todos los eventos de la organización."
+        lede="Directorio de participantes (importados e inscritos). Un correo puede aparecer varias veces si hay distintas personas."
       />
       <section className="card stack">
         <form className="filters" action="/admin/contacts">
@@ -31,7 +31,7 @@ export default async function ContactsPage({
             <input
               name="q"
               type="search"
-              placeholder="Buscar por nombre o correo"
+              placeholder="Buscar por nombre, correo o teléfono"
               defaultValue={params.q ?? ""}
             />
           </label>
@@ -61,8 +61,8 @@ export default async function ContactsPage({
         </div>
         {contacts.length === 0 ? (
           <EmptyTable
-            columns={["Nombre", "Correo", "Eventos en los que participó"]}
-            message="Todavía no hay contactos. Aparecen cuando alguien se inscribe a un evento."
+            columns={["Nombre", "Correo", "Teléfono", "Eventos en los que participó"]}
+            message="Todavía no hay contactos. Impórtalos en Import / Export o espera a que alguien se inscriba."
           />
         ) : (
           <div className="table-wrap">
@@ -71,17 +71,23 @@ export default async function ContactsPage({
                 <tr>
                   <th scope="col">Nombre</th>
                   <th scope="col">Correo</th>
+                  <th scope="col">Teléfono</th>
                   <th scope="col">Eventos en los que participó</th>
                 </tr>
               </thead>
               <tbody>
                 {contacts.map((contact) => (
-                  <tr key={contact.email}>
+                  <tr key={contact.id}>
                     <td>
                       {contact.firstName} {contact.lastName}
                     </td>
                     <td>{contact.email}</td>
-                    <td>{contact.events.map((event) => event.name).join(", ")}</td>
+                    <td>{contact.phone || "—"}</td>
+                    <td>
+                      {contact.events.length > 0
+                        ? contact.events.map((event) => event.name).join(", ")
+                        : "Sin eventos aún"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
