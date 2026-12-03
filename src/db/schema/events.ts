@@ -79,6 +79,7 @@ export const registrations = pgTable(
     status: text("status").notNull().default("pending_payment"),
     origin: text("origin").notNull().default("public"),
     bib: text("bib"),
+    photoKey: text("photo_key"),
     answers: jsonb("answers").$type<Record<string, unknown>>().notNull().default({}),
     acceptedTermsAt: timestamp("accepted_terms_at", { withTimezone: true }),
     acceptedWaiverAt: timestamp("accepted_waiver_at", { withTimezone: true }),

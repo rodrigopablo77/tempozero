@@ -21,4 +21,5 @@ export type ParticipantInput = {
   documentType?: DocumentType;
   documentNumber?: string;
   answers?: Record<string, unknown>;
+  photoKey?: string | null;
 };

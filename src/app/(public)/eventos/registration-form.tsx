@@ -72,6 +72,10 @@ export function RegistrationForm({
   const [suggestions, setSuggestions] = useState<ProfileSuggestion[]>([]);
   const [lookupState, setLookupState] = useState<"idle" | "loading" | "done">("idle");
   const [lookupHint, setLookupHint] = useState("");
+  const [photoKey, setPhotoKey] = useState("");
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState<"idle" | "uploading" | "ready" | "error">("idle");
+  const [photoError, setPhotoError] = useState("");
 
   const categoryReady = Boolean(gender && birthDate);
   const categoryFields = fields.filter((field) => isCategoryFormField(field));
@@ -240,11 +244,66 @@ export function RegistrationForm({
     );
   }
 
+  async function uploadPhoto(file: File | null) {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoPreview(null);
+    setPhotoKey("");
+    setPhotoError("");
+    if (!file) {
+      setPhotoStatus("idle");
+      return;
+    }
+
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setPhotoStatus("error");
+      setPhotoError("Usa una foto JPG, PNG o WebP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoStatus("error");
+      setPhotoError("La foto no puede superar 5 MB.");
+      return;
+    }
+
+    setPhotoStatus("uploading");
+    setPhotoPreview(URL.createObjectURL(file));
+    try {
+      const signedResponse = await fetch("/api/uploads/registration-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: file.type, contentLength: file.size }),
+      });
+      const signed = (await signedResponse.json()) as {
+        ok?: boolean;
+        message?: string;
+        uploadUrl?: string;
+        key?: string;
+      };
+      if (!signedResponse.ok || !signed.ok || !signed.uploadUrl || !signed.key) {
+        throw new Error(signed.message || "No se pudo preparar la carga.");
+      }
+      const put = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!put.ok) throw new Error("No se pudo subir la foto a almacenamiento.");
+      setPhotoKey(signed.key);
+      setPhotoStatus("ready");
+    } catch (error) {
+      setPhotoStatus("error");
+      setPhotoError(error instanceof Error ? error.message : "No se pudo subir la foto.");
+      setPhotoKey("");
+    }
+  }
+
   const visibleCategories = categoryReady ? categoryFields.map((field) => renderField(field)).filter(Boolean) : [];
 
   return (
     <form action={action} className="stack register-form">
       <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="photoKey" value={photoKey} />
 
       <div className="register-grid">
         <label className="full">
@@ -400,6 +459,27 @@ export function RegistrationForm({
           </label>
         ))}
 
+        <label className="full">
+          Queremos conocerte
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="user"
+            required
+            onChange={(event) => {
+              void uploadPhoto(event.target.files?.[0] ?? null);
+            }}
+          />
+        </label>
+        <p className="hint full">Sube una foto tuya (JPG, PNG o WebP, máximo 5 MB). Se incluirá en el correo de confirmación.</p>
+        {photoStatus === "uploading" ? <p className="hint full">Subiendo foto…</p> : null}
+        {photoStatus === "ready" ? <p className="hint full">Foto lista.</p> : null}
+        {photoError ? <p className="error full">{photoError}</p> : null}
+        {photoPreview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoPreview} alt="Vista previa de tu foto" className="full" style={{ maxWidth: 220, borderRadius: 12 }} />
+        ) : null}
+
         <label className="switch-row full">
           <input name="acceptedTerms" type="checkbox" required />
           Acepto los{" "}
@@ -421,7 +501,9 @@ export function RegistrationForm({
             <WaiverDownloadButton eventId={eventId} categoryFieldIds={categoryFields.map((field) => field.id)} />
             <p className="hint">El PDF usa los datos del evento y los que llevas capturados en este formulario.</p>
           </div>
-          <button type="submit">Enviar inscripción</button>
+          <button type="submit" disabled={photoStatus !== "ready" || !photoKey}>
+            {photoStatus === "uploading" ? "Subiendo foto…" : "Enviar inscripción"}
+          </button>
         </div>
       </div>
     </form>

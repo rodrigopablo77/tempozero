@@ -10,6 +10,7 @@ import { sendRegistrationConfirmationEmail } from "@/modules/events/confirmation
 import { fieldsForCompetition, listFormFields, validateCustomAnswers } from "@/modules/events/form";
 import type { ActionResult, DocumentType, ParticipantGender, ParticipantInput } from "@/modules/events/types";
 import { waiverDataFromRegistration } from "@/modules/events/waiver-data";
+import { validateRegistrationPhotoKey } from "@/lib/r2";
 import { isCategoryFieldLabel, isPhoneFieldLabel } from "@/modules/participants/helpers";
 import { upsertParticipantProfile } from "@/modules/participants/profile";
 
@@ -24,6 +25,7 @@ type ParsedParticipant = {
   documentType: DocumentType;
   documentNumber: string;
   answers: Record<string, unknown>;
+  photoKey: string | null;
 };
 
 export function parseParticipant(raw: ParticipantInput): ActionResult<ParsedParticipant> {
@@ -35,6 +37,7 @@ export function parseParticipant(raw: ParticipantInput): ActionResult<ParsedPart
     raw.documentType && DOCUMENT_TYPES.includes(raw.documentType) ? raw.documentType : "other";
   const birthDate = raw.birthDate;
   const gender = parseGender(raw.gender) as ParticipantGender | null;
+  const photoKeyRaw = raw.photoKey?.trim() || null;
 
   if (!email || !email.includes("@")) return { ok: false, message: "El correo no es válido." };
   if (!firstName) return { ok: false, message: "Falta el nombre." };
@@ -42,6 +45,9 @@ export function parseParticipant(raw: ParticipantInput): ActionResult<ParsedPart
   if (!gender) return { ok: false, message: "Selecciona el género." };
   const birth = new Date(`${birthDate}T12:00:00`);
   if (Number.isNaN(birth.getTime())) return { ok: false, message: "La fecha de nacimiento no es válida." };
+  if (photoKeyRaw && !validateRegistrationPhotoKey(photoKeyRaw)) {
+    return { ok: false, message: "La foto subida no es válida. Vuelve a cargarla." };
+  }
 
   return {
     ok: true,
@@ -53,6 +59,7 @@ export function parseParticipant(raw: ParticipantInput): ActionResult<ParsedPart
     documentType,
     documentNumber,
     answers: raw.answers ?? {},
+    photoKey: photoKeyRaw,
   };
 }
 
@@ -75,6 +82,10 @@ export async function registerParticipant(
 
   const participant = parseParticipant(input.participant);
   if (!participant.ok) return participant;
+  // Foto obligatoria en inscripción individual; en equipo queda opcional por ahora.
+  if (!input.teamId && !participant.photoKey) {
+    return { ok: false, message: "Sube tu foto: queremos conocerte." };
+  }
 
   const db = getDb();
   const [event] = await db.select().from(events).where(eq(events.id, input.eventId)).limit(1);
@@ -128,6 +139,7 @@ export async function registerParticipant(
           documentNumber: participant.documentNumber,
           status,
           origin: "public",
+          photoKey: participant.photoKey,
           answers: answersWithGender,
           acceptedTermsAt: now,
           acceptedWaiverAt: now,
@@ -168,6 +180,7 @@ export async function registerParticipant(
           status: created.status,
           bib,
           waiver,
+          photoKey: participant.photoKey,
         });
       }
     } catch (mailError) {
@@ -376,6 +389,7 @@ export async function resendRegistrationConfirmation(
       status: existing.status,
       bib: existing.bib,
       waiver,
+      photoKey: existing.photoKey,
     });
   } catch (mailError) {
     console.error("No se pudo reenviar el correo de confirmación.", mailError);
