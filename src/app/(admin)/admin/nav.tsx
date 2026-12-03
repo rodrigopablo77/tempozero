@@ -7,6 +7,7 @@ import type { NavProfile, OrgRole } from "@/modules/access/rules";
 const items: Array<{ href: string; label: string; paid?: boolean; roles: OrgRole[]; profiles: NavProfile[] }> = [
   { href: "/admin", label: "Panel", roles: ["owner", "admin", "staff"], profiles: ["full", "events_coupons"] },
   { href: "/admin/contacts", label: "Contactos", roles: ["owner", "admin"], profiles: ["full"] },
+  { href: "/admin/import-export", label: "Import / Export", roles: ["owner", "admin"], profiles: ["full"] },
   { href: "/admin/events", label: "Eventos", roles: ["owner", "admin", "staff"], profiles: ["full", "events_coupons"] },
   { href: "/admin/coupons", label: "Cupones", roles: ["owner", "admin"], profiles: ["full", "events_coupons"] },
   { href: "/admin/website", label: "Página web", roles: ["owner", "admin"], profiles: ["full"] },

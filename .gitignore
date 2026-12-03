@@ -18,5 +18,8 @@ Thumbs.db
 *.swp
 .vercel
 public/uploads/
+scripts/data/participant-profiles.json
+*.xlsx
+!tests/fixtures/**/*.xlsx
 drizzle/meta/*
 !drizzle/meta/_journal.json
