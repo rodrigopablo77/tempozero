@@ -90,6 +90,7 @@ export default async function InscripcionPage({
         documentType: "other",
         documentNumber: "",
         answers,
+        photoKey: String(formData.get("photoKey") ?? "").trim() || null,
       },
     });
 

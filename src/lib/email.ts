@@ -23,11 +23,19 @@ export async function sendAccessEmail(input: { to: string; kind: MailKind; url: 
   await sendHtmlEmail({ to: input.to, subject, text });
 }
 
+export type EmailAttachment = {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+  contentId?: string;
+};
+
 export async function sendHtmlEmail(input: {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  attachments?: EmailAttachment[];
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -42,6 +50,12 @@ export async function sendHtmlEmail(input: {
     subject: input.subject,
     text: input.text,
     html: input.html,
+    attachments: input.attachments?.map((attachment) => ({
+      filename: attachment.filename,
+      content: attachment.content,
+      content_type: attachment.contentType,
+      content_id: attachment.contentId,
+    })),
   });
 }
 

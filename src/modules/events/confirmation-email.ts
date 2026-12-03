@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import { appUrl, sendHtmlEmail } from "@/lib/email";
+import { getRegistrationPhotoBytes, getRegistrationPhotoSignedUrl } from "@/lib/r2";
 import { buildWaiverLines, type WaiverData } from "@/modules/events/waiver-pdf";
 
 export async function sendRegistrationConfirmationEmail(input: {
@@ -9,6 +10,7 @@ export async function sendRegistrationConfirmationEmail(input: {
   status: string;
   bib: string | null;
   waiver: WaiverData;
+  photoKey?: string | null;
 }): Promise<void> {
   const confirmUrl = appUrl(`/eventos/${input.eventId}/confirmacion/${input.registrationId}`);
   const logoUrl = appUrl("/brand/tempozero.jpg");
@@ -25,6 +27,42 @@ export async function sendRegistrationConfirmationEmail(input: {
         ? "Inscripción recibida · pendiente de pago"
         : `Estado: ${input.status}`;
 
+  let photoHtml = "";
+  const attachments: Array<{
+    filename: string;
+    content: Buffer;
+    contentType?: string;
+    contentId?: string;
+  }> = [];
+
+  if (input.photoKey) {
+    const signed = await getRegistrationPhotoSignedUrl(input.photoKey);
+    const file = await getRegistrationPhotoBytes(input.photoKey);
+    if (file) {
+      attachments.push({
+        filename: file.filename,
+        content: file.bytes,
+        contentType: file.contentType,
+        contentId: "participant-photo",
+      });
+      photoHtml = `
+      <tr>
+        <td style="padding:8px 24px 4px;text-align:center;">
+          <p style="margin:0 0 8px;color:#9db0c7;font-size:14px;">Queremos conocerte</p>
+          <img src="cid:participant-photo" alt="Foto del participante" width="220" style="max-width:100%;height:auto;border:0;border-radius:12px;display:block;margin:0 auto;" />
+        </td>
+      </tr>`;
+    } else if (signed) {
+      photoHtml = `
+      <tr>
+        <td style="padding:8px 24px 4px;text-align:center;">
+          <p style="margin:0 0 8px;color:#9db0c7;font-size:14px;">Queremos conocerte</p>
+          <img src="${escapeHtml(signed)}" alt="Foto del participante" width="220" style="max-width:100%;height:auto;border:0;border-radius:12px;display:block;margin:0 auto;" />
+        </td>
+      </tr>`;
+    }
+  }
+
   const subject = `${statusLabel}: ${input.waiver.eventName}`;
   const text = [
     "TEMPOZERO",
@@ -34,6 +72,7 @@ export async function sendRegistrationConfirmationEmail(input: {
     "",
     `Ver confirmación: ${confirmUrl}`,
     input.bib ? `Folio: ${input.bib}` : "",
+    input.photoKey ? "Incluye foto del participante." : "",
     "",
     `Evento: ${input.waiver.eventName}`,
     `Competencia: ${input.waiver.competitionName}`,
@@ -57,6 +96,7 @@ export async function sendRegistrationConfirmationEmail(input: {
           <p style="margin:8px 0 0;color:#9db0c7;font-size:14px;">Escanea el código o abre el enlace para verificar tu participación.</p>
         </td>
       </tr>
+      ${photoHtml}
       <tr>
         <td style="padding:12px 24px;">
           <div style="background:#0b1220;border:1px solid #24324a;border-radius:12px;padding:16px;">
@@ -86,7 +126,13 @@ export async function sendRegistrationConfirmationEmail(input: {
     </table>
   </div>`;
 
-  await sendHtmlEmail({ to: input.to, subject, text, html });
+  await sendHtmlEmail({
+    to: input.to,
+    subject,
+    text,
+    html,
+    attachments: attachments.length > 0 ? attachments : undefined,
+  });
 }
 
 function escapeHtml(value: string): string {
