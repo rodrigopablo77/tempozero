@@ -460,18 +460,20 @@ export function RegistrationForm({
         ))}
 
         <label className="full">
-          Queremos conocerte
+          Queremos conocerte (opcional)
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             capture="user"
-            required
             onChange={(event) => {
               void uploadPhoto(event.target.files?.[0] ?? null);
             }}
           />
         </label>
-        <p className="hint full">Sube una foto tuya (JPG, PNG o WebP, máximo 5 MB). Se incluirá en el correo de confirmación.</p>
+        <p className="hint full">
+          Puedes subir una foto tuya (JPG, PNG o WebP, máximo 5 MB). Si la agregas, se incluirá en el correo de
+          confirmación. No es obligatoria para completar la inscripción.
+        </p>
         {photoStatus === "uploading" ? <p className="hint full">Subiendo foto…</p> : null}
         {photoStatus === "ready" ? <p className="hint full">Foto lista.</p> : null}
         {photoError ? <p className="error full">{photoError}</p> : null}
@@ -501,7 +503,7 @@ export function RegistrationForm({
             <WaiverDownloadButton eventId={eventId} categoryFieldIds={categoryFields.map((field) => field.id)} />
             <p className="hint">El PDF usa los datos del evento y los que llevas capturados en este formulario.</p>
           </div>
-          <button type="submit" disabled={photoStatus !== "ready" || !photoKey}>
+          <button type="submit" disabled={photoStatus === "uploading"}>
             {photoStatus === "uploading" ? "Subiendo foto…" : "Enviar inscripción"}
           </button>
         </div>
