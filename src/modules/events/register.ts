@@ -82,10 +82,6 @@ export async function registerParticipant(
 
   const participant = parseParticipant(input.participant);
   if (!participant.ok) return participant;
-  // Foto obligatoria en inscripción individual; en equipo queda opcional por ahora.
-  if (!input.teamId && !participant.photoKey) {
-    return { ok: false, message: "Sube tu foto: queremos conocerte." };
-  }
 
   const db = getDb();
   const [event] = await db.select().from(events).where(eq(events.id, input.eventId)).limit(1);
