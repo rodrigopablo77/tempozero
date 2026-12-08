@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { events, formFields, registrations, competitions } from "@/db/schema/events";
+import { validateRegistrationAttachmentKey } from "@/lib/r2";
 import {
   filterCategoryOptions,
   isCategoryFormField,
@@ -10,6 +11,8 @@ import type { ActionResult, FormFieldType } from "@/modules/events/types";
 
 const FIELD_TYPES: FormFieldType[] = ["text", "number", "select", "radio", "textarea", "file", "heading"];
 
+export type FormFieldSection = "form" | "payment";
+
 export type FormFieldInput = {
   label: string;
   fieldType: FormFieldType;
@@ -17,8 +20,14 @@ export type FormFieldInput = {
   uniqueInEvent?: boolean;
   options?: string[];
   competitionIds?: string[] | null;
+  section?: FormFieldSection;
   sortOrder?: number;
 };
+
+export function competitionIdsFromFormData(formData: FormData, name = "competitionIds"): string[] | null {
+  const ids = formData.getAll(name).map(String).filter(Boolean);
+  return ids.length > 0 ? ids : null;
+}
 
 async function assertEventOwned(eventId: string, organizationId: string) {
   const db = getDb();
@@ -72,6 +81,7 @@ export async function saveFormField(
     uniqueInEvent: Boolean(input.uniqueInEvent),
     options: input.options ?? [],
     competitionIds: input.competitionIds ?? null,
+    section: input.section === "payment" ? "payment" : "form",
     sortOrder: input.sortOrder ?? 0,
   };
 
@@ -151,6 +161,12 @@ export async function validateCustomAnswers(input: {
             ? `La opción elegida en ${field.label} no corresponde a tu género o edad.`
             : `Opción no válida en ${field.label}.`,
         };
+      }
+      cleaned[field.id] = value;
+    } else if (field.fieldType === "file") {
+      const value = String(raw).trim();
+      if (!validateRegistrationAttachmentKey(value)) {
+        return { ok: false, message: `Archivo no válido en ${field.label}.` };
       }
       cleaned[field.id] = value;
     } else {

@@ -1,8 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { listCompetitions } from "@/modules/events/competitions";
 import { getOwnedEvent } from "@/modules/events/crud";
-import { deleteFormField, listFormFields, saveFormField } from "@/modules/events/form";
+import {
+  competitionIdsFromFormData,
+  deleteFormField,
+  listFormFields,
+  saveFormField,
+  type FormFieldSection,
+} from "@/modules/events/form";
 import {
   loadMtbCategorySelections,
   mtbSelectionsFromFormData,
@@ -19,10 +26,24 @@ import {
   specialSelectionsFromFormData,
 } from "@/modules/events/special-categories";
 import type { FormFieldType } from "@/modules/events/types";
+import { CategoryRequiredField } from "../../category-required-field";
+import { CompetitionScopeField } from "../../competition-scope-field";
 import { EventNav } from "../../event-nav";
+import { FormFieldsTable } from "../../form-fields-table";
 import { MtbCategoriesField } from "../../mtb-categories-field";
 import { RunningCategoriesField } from "../../running-categories-field";
 import { SpecialCategoriesField } from "../../special-categories-field";
+
+function firstCategorySettings(
+  fields: Array<{ label: string; required: boolean; competitionIds: string[] | null }>,
+  labels: string[],
+) {
+  const match = fields.find((field) => labels.includes(field.label));
+  return {
+    required: match?.required ?? true,
+    competitionIds: match?.competitionIds ?? [],
+  };
+}
 
 export default async function EventFormPage({
   params,
@@ -38,10 +59,19 @@ export default async function EventFormPage({
   const event = await getOwnedEvent(id, session.organizationId);
   if (!event) redirect("/admin/events");
   const fields = await listFormFields(id);
+  const competitions = await listCompetitions(id);
+  const competitionOptions = competitions.map((c) => ({ id: c.id, name: c.name }));
   const mtbSelections = await loadMtbCategorySelections(id);
   const runningSelections = await loadRunningCategorySelections(id);
   const specialSelections = await loadSpecialCategorySelections(id);
+  const mtbSettings = firstCategorySettings(fields, ["Categoría MTB Varonil", "Categoría MTB Femenil"]);
+  const runningSettings = firstCategorySettings(fields, [
+    "Categoría Running Varonil",
+    "Categoría Running Femenil",
+  ]);
+  const specialSettings = firstCategorySettings(fields, ["Categoría especial"]);
   const canEdit = session.role === "owner" || session.role === "admin";
+  const formOnlyFields = fields.filter((field) => field.section !== "payment");
 
   async function save(formData: FormData) {
     "use server";
@@ -60,8 +90,40 @@ export default async function EventFormPage({
       required: formData.get("required") === "on",
       uniqueInEvent: formData.get("uniqueInEvent") === "on",
       options,
+      competitionIds: competitionIdsFromFormData(formData),
+      section: String(formData.get("section") ?? "form") as FormFieldSection,
       sortOrder: Number(formData.get("sortOrder") ?? existing.length),
     });
+    if (!result.ok) redirect(`/admin/events/${id}/formulario?error=${encodeURIComponent(result.message)}`);
+    redirect(`/admin/events/${id}/formulario?saved=1`);
+  }
+
+  async function update(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+      redirect("/admin");
+    }
+    const fieldId = String(formData.get("fieldId") ?? "");
+    const options = String(formData.get("options") ?? "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const result = await saveFormField(
+      id,
+      current.organizationId,
+      {
+        label: String(formData.get("label") ?? ""),
+        fieldType: String(formData.get("fieldType") ?? "text") as FormFieldType,
+        required: formData.get("required") === "on",
+        uniqueInEvent: formData.get("uniqueInEvent") === "on",
+        options,
+        competitionIds: competitionIdsFromFormData(formData),
+        section: String(formData.get("section") ?? "form") as FormFieldSection,
+        sortOrder: Number(formData.get("sortOrder") ?? 0),
+      },
+      fieldId,
+    );
     if (!result.ok) redirect(`/admin/events/${id}/formulario?error=${encodeURIComponent(result.message)}`);
     redirect(`/admin/events/${id}/formulario?saved=1`);
   }
@@ -72,7 +134,10 @@ export default async function EventFormPage({
     if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
       redirect("/admin");
     }
-    const result = await saveMtbCategories(id, current.organizationId, mtbSelectionsFromFormData(formData));
+    const result = await saveMtbCategories(id, current.organizationId, mtbSelectionsFromFormData(formData), {
+      required: formData.get("categoryRequired") === "on",
+      competitionIds: competitionIdsFromFormData(formData),
+    });
     if (!result.ok) redirect(`/admin/events/${id}/formulario?error=${encodeURIComponent(result.message)}`);
     redirect(`/admin/events/${id}/formulario?saved=1`);
   }
@@ -87,6 +152,10 @@ export default async function EventFormPage({
       id,
       current.organizationId,
       runningSelectionsFromFormData(formData),
+      {
+        required: formData.get("categoryRequired") === "on",
+        competitionIds: competitionIdsFromFormData(formData),
+      },
     );
     if (!result.ok) redirect(`/admin/events/${id}/formulario?error=${encodeURIComponent(result.message)}`);
     redirect(`/admin/events/${id}/formulario?saved=1`);
@@ -102,6 +171,10 @@ export default async function EventFormPage({
       id,
       current.organizationId,
       specialSelectionsFromFormData(formData),
+      {
+        required: formData.get("categoryRequired") === "on",
+        competitionIds: competitionIdsFromFormData(formData),
+      },
     );
     if (!result.ok) redirect(`/admin/events/${id}/formulario?error=${encodeURIComponent(result.message)}`);
     redirect(`/admin/events/${id}/formulario?saved=1`);
@@ -134,54 +207,34 @@ export default async function EventFormPage({
       {query.saved ? <p className="notice">Cambios guardados.</p> : null}
 
       <section className="card">
-        {fields.length === 0 ? (
-          <p className="empty">Sin campos propios. El formulario público usa solo los datos base.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Etiqueta</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Obligatorio</th>
-                  <th scope="col">Único</th>
-                  <th scope="col">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fields.map((field) => (
-                  <tr key={field.id}>
-                    <td>
-                      {field.label}
-                      {field.options.length > 0 ? (
-                        <div className="hint">{field.options.join(", ")}</div>
-                      ) : null}
-                    </td>
-                    <td>{field.fieldType}</td>
-                    <td>{field.required ? "Sí" : "No"}</td>
-                    <td>{field.uniqueInEvent ? "Sí" : "No"}</td>
-                    <td>
-                      {canEdit ? (
-                        <form action={remove}>
-                          <input type="hidden" name="fieldId" value={field.id} />
-                          <button type="submit" className="ghost">
-                            Eliminar
-                          </button>
-                        </form>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <FormFieldsTable
+          fields={formOnlyFields.map((field) => ({
+            id: field.id,
+            label: field.label,
+            fieldType: field.fieldType,
+            required: field.required,
+            uniqueInEvent: field.uniqueInEvent,
+            options: field.options,
+            competitionIds: field.competitionIds,
+            section: field.section,
+            sortOrder: field.sortOrder,
+          }))}
+          competitions={competitionOptions}
+          canEdit={canEdit}
+          removeAction={remove}
+          updateAction={update}
+        />
       </section>
 
       {canEdit ? (
         <section className="card">
           <form action={saveMtb} className="stack">
             <MtbCategoriesField selections={mtbSelections} />
+            <CategoryRequiredField defaultChecked={mtbSettings.required} />
+            <CompetitionScopeField
+              competitions={competitionOptions}
+              selectedIds={mtbSettings.competitionIds}
+            />
             <button type="submit">Guardar categorías MTB</button>
           </form>
         </section>
@@ -191,6 +244,11 @@ export default async function EventFormPage({
         <section className="card">
           <form action={saveRunning} className="stack">
             <RunningCategoriesField selections={runningSelections} />
+            <CategoryRequiredField defaultChecked={runningSettings.required} />
+            <CompetitionScopeField
+              competitions={competitionOptions}
+              selectedIds={runningSettings.competitionIds}
+            />
             <button type="submit">Guardar categorías Running</button>
           </form>
         </section>
@@ -200,6 +258,11 @@ export default async function EventFormPage({
         <section className="card">
           <form action={saveSpecial} className="stack">
             <SpecialCategoriesField selections={specialSelections} />
+            <CategoryRequiredField defaultChecked={specialSettings.required} />
+            <CompetitionScopeField
+              competitions={competitionOptions}
+              selectedIds={specialSettings.competitionIds}
+            />
             <button type="submit">Guardar categorías especiales</button>
           </form>
         </section>
@@ -237,6 +300,7 @@ export default async function EventFormPage({
               <input name="uniqueInEvent" type="checkbox" />
               Único en el evento
             </label>
+            <CompetitionScopeField competitions={competitionOptions} />
             <button type="submit">Guardar campo</button>
           </form>
         </section>

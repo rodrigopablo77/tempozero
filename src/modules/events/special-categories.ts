@@ -31,6 +31,7 @@ export async function saveSpecialCategories(
   eventId: string,
   organizationId: string,
   options: string[],
+  settings?: { required?: boolean; competitionIds?: string[] | null },
 ): Promise<ActionResult> {
   const db = getDb();
   const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
@@ -56,8 +57,9 @@ export async function saveSpecialCategories(
     {
       label: SPECIAL_CATEGORY_FIELD_LABEL,
       fieldType: "select",
-      required: false,
+      required: settings?.required ?? false,
       options,
+      competitionIds: settings?.competitionIds ?? null,
       sortOrder: current?.sortOrder ?? existing.length,
     },
     current?.id,
