@@ -20,6 +20,7 @@ export const events = pgTable("event", {
   venue: text("venue").notNull(),
   description: text("description").notNull().default(""),
   noticeHtml: text("notice_html"),
+  paymentHtml: text("payment_html"),
   status: text("status").notNull().default("draft"),
   registrationOpen: boolean("registration_open").notNull().default(false),
   registrationDeadline: timestamp("registration_deadline", { withTimezone: true }),
@@ -99,6 +100,8 @@ export const formFields = pgTable("form_field", {
   uniqueInEvent: boolean("unique_in_event").notNull().default(false),
   options: jsonb("options").$type<string[]>().notNull().default([]),
   competitionIds: jsonb("competition_ids").$type<string[] | null>(),
+  /** `form` = formulario general; `payment` = sección Pagos en inscripción. */
+  section: text("section").notNull().default("form"),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

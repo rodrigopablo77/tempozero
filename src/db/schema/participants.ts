@@ -1,4 +1,18 @@
-import { pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+
+export type ParticipantProfileMeta = {
+  bib?: string | null;
+  chipId?: string | null;
+  distance?: string | null;
+  wave?: string | null;
+  chipId2?: string | null;
+  teamName?: string | null;
+  bibAlphanumeric?: string | null;
+  emergencyPhone?: string | null;
+  emergencyContact?: string | null;
+  photoUrl?: string | null;
+  paymentProof?: string | null;
+};
 
 /** Directorio de participantes conocidos (importados o inscritos). Un correo puede tener varios nombres. */
 export const participantProfiles = pgTable(
@@ -14,6 +28,7 @@ export const participantProfiles = pgTable(
     phone: text("phone"),
     gender: text("gender"),
     lastCategory: text("last_category"),
+    meta: jsonb("meta").$type<ParticipantProfileMeta>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
