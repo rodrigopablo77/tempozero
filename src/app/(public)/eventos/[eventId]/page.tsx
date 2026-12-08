@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
 import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { eventBannerPath } from "@/modules/events/event-image";
+import { EventSponsorsAndFooter } from "../event-branding-blocks";
 
 export default async function PublicEventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
@@ -11,9 +13,13 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
   const comps = await listCompetitionsWithAvailability(eventId);
   const open = registrationIsOpen(event);
   const bannerSrc = eventBannerPath(eventId, event.imageKey);
+  const branding = resolveEventBranding(event.branding);
 
   return (
-    <div className="stack event-public">
+    <div
+      className={`stack event-public event-theme-${branding.theme}`}
+      style={brandingCssVars(branding)}
+    >
       {bannerSrc ? (
         <div className="event-banner-frame">
           <img className="event-banner" src={bannerSrc} alt={`Banner de ${event.name}`} />
@@ -80,9 +86,11 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
           )}
         </section>
 
+        <EventSponsorsAndFooter branding={branding} />
+
         {open ? (
           <p>
-            <Link className="button" href={`/eventos/${eventId}/inscripcion`}>
+            <Link className="button event-primary-button" href={`/eventos/${eventId}/inscripcion`}>
               Ir a inscripción
             </Link>
           </p>
