@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { validateRegistrationPhotoKey } from "@/lib/r2";
+import {
+  validateRegistrationAttachmentKey,
+  validateRegistrationPhotoKey,
+} from "@/lib/r2";
 
 describe("clave de foto en R2", () => {
   it("acepta keys de registrations con uuid y extensión válida", () => {
@@ -23,5 +26,27 @@ describe("clave de foto en R2", () => {
       validateRegistrationPhotoKey("registrations/550e8400-e29b-41d4-a716-446655440000.gif"),
     ).toBe(false);
     expect(validateRegistrationPhotoKey("")).toBe(false);
+  });
+});
+
+describe("clave de archivo de pago en R2", () => {
+  it("acepta PDF e imágenes bajo registration-files", () => {
+    expect(
+      validateRegistrationAttachmentKey(
+        "registration-files/550e8400-e29b-41d4-a716-446655440000.pdf",
+      ),
+    ).toBe(true);
+    expect(
+      validateRegistrationAttachmentKey(
+        "registration-files/550e8400-e29b-41d4-a716-446655440000.jpg",
+      ),
+    ).toBe(true);
+  });
+
+  it("rechaza keys de foto u otras rutas", () => {
+    expect(
+      validateRegistrationAttachmentKey("registrations/550e8400-e29b-41d4-a716-446655440000.jpg"),
+    ).toBe(false);
+    expect(validateRegistrationAttachmentKey("")).toBe(false);
   });
 });
