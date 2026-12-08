@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { getOwnedEvent } from "@/modules/events/crud";
 import {
   competitionIdsFromFormData,
@@ -34,12 +35,12 @@ export default async function EventPaymentsPage({
   const fields = (await listFormFields(id)).filter((field) => field.section === "payment");
   const competitions = await listCompetitions(id);
   const competitionOptions = competitions.map((c) => ({ id: c.id, name: c.name }));
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
 
   async function saveHtml(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const owned = await getOwnedEvent(id, current.organizationId);
@@ -53,7 +54,7 @@ export default async function EventPaymentsPage({
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const options = String(formData.get("options") ?? "")
@@ -75,40 +76,10 @@ export default async function EventPaymentsPage({
     redirect(`/admin/events/${id}/pagos?saved=1`);
   }
 
-  async function update(formData: FormData) {
-    "use server";
-    const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
-      redirect("/admin");
-    }
-    const fieldId = String(formData.get("fieldId") ?? "");
-    const options = String(formData.get("options") ?? "")
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    const result = await saveFormField(
-      id,
-      current.organizationId,
-      {
-        label: String(formData.get("label") ?? ""),
-        fieldType: String(formData.get("fieldType") ?? "text") as FormFieldType,
-        required: formData.get("required") === "on",
-        uniqueInEvent: formData.get("uniqueInEvent") === "on",
-        options,
-        competitionIds: competitionIdsFromFormData(formData),
-        section: "payment",
-        sortOrder: Number(formData.get("sortOrder") ?? 0),
-      },
-      fieldId,
-    );
-    if (!result.ok) redirect(`/admin/events/${id}/pagos?error=${encodeURIComponent(result.message)}`);
-    redirect(`/admin/events/${id}/pagos?saved=1`);
-  }
-
   async function remove(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const fieldId = String(formData.get("fieldId") ?? "");
@@ -159,7 +130,6 @@ export default async function EventPaymentsPage({
           competitions={competitionOptions}
           canEdit={canEdit}
           removeAction={remove}
-          updateAction={update}
         />
       </section>
 
