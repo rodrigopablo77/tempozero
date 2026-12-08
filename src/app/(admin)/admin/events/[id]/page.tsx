@@ -176,7 +176,7 @@ export default async function EventEditPage({
           </li>
           <li>
             <span>Medios de pago</span>
-            <span>{event.isFree ? "Gratuito" : "Pendiente de la feature de pagos"}</span>
+            <span>{event.isFree ? "Gratuito" : "Mercado Pago / transferencia (ver Pagos)"}</span>
           </li>
         </ul>
         {blockerMessages.length > 0 && event.status === "draft" ? (
