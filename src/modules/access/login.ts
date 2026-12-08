@@ -1,7 +1,7 @@
 import { hash, verify } from "@node-rs/argon2";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { users } from "@/db/schema/access";
+import { memberships, users } from "@/db/schema/access";
 import { INVALID_CREDENTIALS } from "@/modules/access/rules";
 import { normalizeEmail } from "@/modules/access/tokens";
 
@@ -23,14 +23,31 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyLogin(
   email: string,
   password: string,
-): Promise<{ ok: true; userId: string; email: string; name: string } | { ok: false; message: string }> {
+): Promise<
+  | { ok: true; userId: string; email: string; name: string }
+  | { ok: false; message: string; code?: "pending" | "invalid" }
+> {
   const db = getDb();
   const normalized = normalizeEmail(email);
   const [user] = await db.select().from(users).where(eq(users.email, normalized)).limit(1);
   const passwordHash = user?.passwordHash ?? (await placeholderHash());
   const matches = await verify(passwordHash, password).catch(() => false);
   if (!user || !user.passwordHash || !matches) {
-    return { ok: false, message: INVALID_CREDENTIALS };
+    return { ok: false, message: INVALID_CREDENTIALS, code: "invalid" };
   }
+
+  const [activeMembership] = await db
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(and(eq(memberships.userId, user.id), eq(memberships.status, "active")))
+    .limit(1);
+  if (!activeMembership) {
+    return {
+      ok: false,
+      message: "Tu cuenta está pendiente de aprobación.",
+      code: "pending",
+    };
+  }
+
   return { ok: true, userId: user.id, email: user.email, name: user.name };
 }

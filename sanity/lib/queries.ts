@@ -72,3 +72,8 @@ export const pageCopyQuery = groq`*[_type == "pageCopy" && key == $key][0] {
   seoDescription,
   blocks[] { title, body }
 }`;
+
+export const messageBundlesQuery = groq`*[_type == "messageBundle"] {
+  locale,
+  entries[] { key, value }
+}`;

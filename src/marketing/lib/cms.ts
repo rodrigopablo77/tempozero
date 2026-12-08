@@ -9,6 +9,8 @@ import { isSanityConfigured } from "@/sanity/env";
 import { sanityClient } from "@/sanity/lib/client";
 import {
   eventsQuery,
+  messageBundlesQuery,
+  pageCopyQuery,
   postBySlugQuery,
   postsQuery,
   rentalItemsQuery,
@@ -16,6 +18,18 @@ import {
   resultSetsByYearQuery,
   resultYearsQuery,
 } from "@/sanity/lib/queries";
+import type { Locale } from "@/marketing/lib/i18n";
+
+export type PageCopy = {
+  key: string;
+  h1: string;
+  lead: string;
+  seoTitle: string;
+  seoDescription: string;
+  blocks: Array<{ title: string; body: string }>;
+};
+
+export type MessageOverrides = Partial<Record<Locale, Record<string, string>>>;
 
 function withFallbackImage(url?: string | null) {
   return url && url.length > 0 ? url : "/images/hero-meta.jpg";
@@ -92,6 +106,53 @@ export async function getVideos(): Promise<FeaturedVideo[]> {
     return mapped.length > 0 ? mapped : seedVideos;
   } catch {
     return seedVideos;
+  }
+}
+
+export async function getPageCopy(key: string): Promise<PageCopy | null> {
+  if (!isSanityConfigured()) return null;
+  try {
+    const data = await sanityClient.fetch(pageCopyQuery, { key });
+    if (!data) return null;
+    return {
+      key: String(data.key || key),
+      h1: String(data.h1 || ""),
+      lead: String(data.lead || ""),
+      seoTitle: String(data.seoTitle || ""),
+      seoDescription: String(data.seoDescription || ""),
+      blocks: Array.isArray(data.blocks)
+        ? data.blocks.map((block: { title?: string; body?: string }) => ({
+            title: String(block?.title || ""),
+            body: String(block?.body || ""),
+          }))
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getMessageOverrides(): Promise<MessageOverrides> {
+  if (!isSanityConfigured()) return {};
+  try {
+    const data = await sanityClient.fetch(messageBundlesQuery);
+    if (!Array.isArray(data)) return {};
+    const overrides: MessageOverrides = {};
+    for (const bundle of data) {
+      const locale = String(bundle?.locale || "");
+      if (locale !== "es" && locale !== "en" && locale !== "pt") continue;
+      const entries = Array.isArray(bundle.entries) ? bundle.entries : [];
+      const map: Record<string, string> = {};
+      for (const entry of entries) {
+        const key = String(entry?.key || "").trim();
+        const value = String(entry?.value || "");
+        if (key) map[key] = value;
+      }
+      overrides[locale] = map;
+    }
+    return overrides;
+  } catch {
+    return {};
   }
 }
 

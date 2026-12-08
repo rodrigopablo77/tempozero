@@ -18,6 +18,7 @@ import {
   type MessageId,
   type Theme,
 } from "@/marketing/lib/i18n";
+import type { MessageOverrides } from "@/marketing/lib/cms";
 
 type Preferences = {
   locale: Locale;
@@ -31,8 +32,10 @@ const PreferencesContext = createContext<Preferences | null>(null);
 
 export function PreferencesProvider({
   children,
+  messageOverrides = {},
 }: {
   children: React.ReactNode;
+  messageOverrides?: MessageOverrides;
 }) {
   const [locale, setLocaleState] = useState<Locale>("es");
   const [theme, setThemeState] = useState<Theme>("light");
@@ -74,9 +77,9 @@ export function PreferencesProvider({
       theme,
       setLocale,
       setTheme,
-      t: (id) => messages[locale][id],
+      t: (id) => messageOverrides[locale]?.[id] ?? messages[locale][id],
     };
-  }, [locale, theme]);
+  }, [locale, theme, messageOverrides]);
 
   return (
     <PreferencesContext.Provider value={value}>

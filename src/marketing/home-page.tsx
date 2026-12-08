@@ -5,7 +5,7 @@ import { FormattedDate } from "@/marketing/components/formatted-date";
 import { T } from "@/marketing/components/t";
 import { VideoCarousel } from "@/marketing/components/video-carousel";
 import { homeCopy } from "@/marketing/content/site";
-import { getEvents, getPosts, getVideos } from "@/marketing/lib/cms";
+import { getEvents, getPageCopy, getPosts, getVideos } from "@/marketing/lib/cms";
 import type { MessageId } from "@/marketing/lib/i18n";
 import { upcomingEvents } from "@/marketing/lib/content";
 
@@ -16,7 +16,12 @@ const proofs: { title: MessageId; body: MessageId }[] = [
 ];
 
 export async function MarketingHomePage() {
-  const [events, posts, videos] = await Promise.all([getEvents(), getPosts(), getVideos()]);
+  const [events, posts, videos, pageCopy] = await Promise.all([
+    getEvents(),
+    getPosts(),
+    getVideos(),
+    getPageCopy("home"),
+  ]);
   const upcoming = upcomingEvents(events, 3);
   const latestPosts = posts
     .toSorted(
@@ -42,10 +47,10 @@ export async function MarketingHomePage() {
             {homeCopy.brand}
           </p>
           <h1 className="display mt-4 max-w-4xl text-[clamp(2.6rem,8vw,5.6rem)]">
-            <T id="home.promise" />
+            {pageCopy?.h1 || <T id="home.promise" />}
           </h1>
           <p className="mt-5 max-w-xl text-lg text-white/85">
-            <T id="home.support" />
+            {pageCopy?.lead || <T id="home.support" />}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/quiero-cotizar" className="btn btn-primary">

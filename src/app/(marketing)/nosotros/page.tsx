@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import { T } from "@/marketing/components/t";
+import { getPageCopy } from "@/marketing/lib/cms";
 import type { MessageId } from "@/marketing/lib/i18n";
 import { buildMetadata } from "@/marketing/lib/seo";
 
@@ -16,15 +17,17 @@ const trust: { title: MessageId; body: MessageId }[] = [
   { title: "about.trust3.title", body: "about.trust3.body" },
 ];
 
-export default function NosotrosPage() {
+export default async function NosotrosPage() {
+  const pageCopy = await getPageCopy("nosotros");
+
   return (
     <section className="section">
       <div className="container">
         <h1 className="display section-title">
-          <T id="about.title" />
+          {pageCopy?.h1 || <T id="about.title" />}
         </h1>
         <p className="max-w-3xl text-lg muted">
-          <T id="about.lead" />
+          {pageCopy?.lead || <T id="about.lead" />}
         </p>
 
         <div className="mt-12 grid gap-8 md:grid-cols-2">

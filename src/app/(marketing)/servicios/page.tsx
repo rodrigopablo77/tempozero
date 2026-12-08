@@ -2,6 +2,7 @@
 import { T } from "@/marketing/components/t";
 import { serviceFaqs, servicesPage } from "@/marketing/content/services";
 import { site } from "@/marketing/content/site";
+import { getPageCopy } from "@/marketing/lib/cms";
 import type { MessageId } from "@/marketing/lib/i18n";
 import { buildMetadata } from "@/marketing/lib/seo";
 
@@ -70,7 +71,8 @@ const faqs: { question: MessageId; answer: MessageId }[] = [
   { question: "services.faq5.q", answer: "services.faq5.a" },
 ];
 
-export default function ServiciosPage() {
+export default async function ServiciosPage() {
+  const pageCopy = await getPageCopy("servicios");
   // Structured data stays in Spanish (site default locale) for search engines.
   const faqJsonLd = {
     "@context": "https://schema.org",
@@ -93,10 +95,10 @@ export default function ServiciosPage() {
       />
       <div className="container">
         <h1 className="display section-title">
-          <T id="services.h1" />
+          {pageCopy?.h1 || <T id="services.h1" />}
         </h1>
         <p className="max-w-3xl text-lg muted">
-          <T id="services.lead" />
+          {pageCopy?.lead || <T id="services.lead" />}
         </p>
 
         <div className="mt-12 grid gap-8">
