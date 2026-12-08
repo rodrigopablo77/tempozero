@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { getOwnedEvent } from "@/modules/events/crud";
 import { buildParticipantsExcel } from "@/modules/events/participants-export";
 
@@ -11,7 +12,10 @@ export async function GET(
   if (!session?.organizationId) {
     return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   }
-  if (session.role !== "owner" && session.role !== "admin" && session.role !== "staff") {
+  if (
+    !canManageOrgContent(session.role) &&
+    session.role !== "staff"
+  ) {
     return NextResponse.json({ message: "No autorizado." }, { status: 403 });
   }
 
