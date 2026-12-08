@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthBrand } from "@/app/auth-brand";
+import { AuthNav } from "@/app/auth-nav";
 import { PasswordField } from "@/app/password-field";
 import { createOrganization } from "@/modules/access/create-organization";
 
@@ -37,9 +37,7 @@ export default async function SignupPage({
             Registramos tu organización. Un administrador debe aprobarla antes de que puedas entrar al panel. Te
             avisaremos por correo cuando el acceso esté listo.
           </p>
-          <p>
-            <Link href="/login">Ir a iniciar sesión</Link>
-          </p>
+          <AuthNav links={[{ href: "/login", label: "Ir a iniciar sesión" }]} />
         </main>
       </div>
     );
@@ -49,12 +47,12 @@ export default async function SignupPage({
     <div className="auth-page">
       <main className="auth-card">
         <AuthBrand />
-        <h1>Crear organización</h1>
+        <h1 id="signup-heading">Crear organización</h1>
         <p className="lede">
           Envía tu solicitud. Tras la aprobación del administrador recibirás el acceso por correo.
         </p>
         {params.error ? <p className="error">{params.error}</p> : null}
-        <form action={signup} className="stack">
+        <form action={signup} className="stack" aria-labelledby="signup-heading">
           <label htmlFor="signup-org">
             Nombre de la organización
             <input id="signup-org" name="organizationName" required autoComplete="organization" />
@@ -82,9 +80,7 @@ export default async function SignupPage({
             Enviar solicitud
           </button>
         </form>
-        <p>
-          <Link href="/login">Ya tengo acceso</Link>
-        </p>
+        <AuthNav links={[{ href: "/login", label: "Ya tengo acceso" }]} />
       </main>
     </div>
   );

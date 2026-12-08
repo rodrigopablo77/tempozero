@@ -2,6 +2,7 @@ import { AuthError } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthBrand } from "@/app/auth-brand";
+import { AuthNav } from "@/app/auth-nav";
 import { BuildStamp } from "@/app/build-stamp";
 import { PasswordField } from "@/app/password-field";
 import { signIn } from "@/lib/auth";
@@ -49,7 +50,7 @@ export default async function LoginPage({
     <div className="auth-page">
       <main className="auth-card">
         <AuthBrand />
-        <h1>Entrar</h1>
+        <h1 id="login-heading">Entrar</h1>
         <p className="lede">Inicia sesión con el correo y la contraseña de tu organización.</p>
         {params.error ? <p className="error">{INVALID_CREDENTIALS}</p> : null}
         {params.pending ? (
@@ -58,7 +59,7 @@ export default async function LoginPage({
             correo.
           </p>
         ) : null}
-        <form action={login} className="stack">
+        <form action={login} className="stack" aria-labelledby="login-heading">
           <input type="hidden" name="next" value={next} />
           <label htmlFor="login-email">
             Correo electrónico
@@ -81,6 +82,7 @@ export default async function LoginPage({
         <p>
           <Link href="/reset">¿Olvidaste tu contraseña?</Link>
         </p>
+        <AuthNav links={[{ href: "/signup", label: "Crear organización" }]} />
         <BuildStamp />
       </main>
     </div>
