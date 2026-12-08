@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { buildCouponsExcel } from "@/modules/coupons/export";
 
 export async function GET() {
   const session = await auth();
-  if (!session?.organizationId || (session.role !== "owner" && session.role !== "admin")) {
+  if (!session?.organizationId || !canManageOrgContent(session.role)) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   }
 

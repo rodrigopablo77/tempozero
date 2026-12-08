@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { listCompetitions } from "@/modules/events/competitions";
 import { getOwnedEvent } from "@/modules/events/crud";
 import {
@@ -70,13 +71,13 @@ export default async function EventFormPage({
     "Categoría Running Femenil",
   ]);
   const specialSettings = firstCategorySettings(fields, ["Categoría especial"]);
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
   const formOnlyFields = fields.filter((field) => field.section !== "payment");
 
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const options = String(formData.get("options") ?? "")
@@ -98,40 +99,10 @@ export default async function EventFormPage({
     redirect(`/admin/events/${id}/formulario?saved=1`);
   }
 
-  async function update(formData: FormData) {
-    "use server";
-    const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
-      redirect("/admin");
-    }
-    const fieldId = String(formData.get("fieldId") ?? "");
-    const options = String(formData.get("options") ?? "")
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    const result = await saveFormField(
-      id,
-      current.organizationId,
-      {
-        label: String(formData.get("label") ?? ""),
-        fieldType: String(formData.get("fieldType") ?? "text") as FormFieldType,
-        required: formData.get("required") === "on",
-        uniqueInEvent: formData.get("uniqueInEvent") === "on",
-        options,
-        competitionIds: competitionIdsFromFormData(formData),
-        section: String(formData.get("section") ?? "form") as FormFieldSection,
-        sortOrder: Number(formData.get("sortOrder") ?? 0),
-      },
-      fieldId,
-    );
-    if (!result.ok) redirect(`/admin/events/${id}/formulario?error=${encodeURIComponent(result.message)}`);
-    redirect(`/admin/events/${id}/formulario?saved=1`);
-  }
-
   async function saveMtb(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await saveMtbCategories(id, current.organizationId, mtbSelectionsFromFormData(formData), {
@@ -145,7 +116,7 @@ export default async function EventFormPage({
   async function saveRunning(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await saveRunningCategories(
@@ -164,7 +135,7 @@ export default async function EventFormPage({
   async function saveSpecial(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await saveSpecialCategories(
@@ -183,7 +154,7 @@ export default async function EventFormPage({
   async function remove(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const fieldId = String(formData.get("fieldId") ?? "");
@@ -222,7 +193,6 @@ export default async function EventFormPage({
           competitions={competitionOptions}
           canEdit={canEdit}
           removeAction={remove}
-          updateAction={update}
         />
       </section>
 

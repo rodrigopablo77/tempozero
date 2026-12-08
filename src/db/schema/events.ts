@@ -10,6 +10,26 @@ import {
 } from "drizzle-orm/pg-core";
 import { organizations } from "./access";
 
+export type EventSponsor = {
+  name: string;
+  url: string;
+  imageDataUrl: string;
+};
+
+export type EventBranding = {
+  theme?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  successColor?: string;
+  sponsors?: EventSponsor[];
+  contactPhone?: string;
+  contactEmail?: string;
+  socialInstagram?: string;
+  socialFacebook?: string;
+  socialYoutube?: string;
+  socialTiktok?: string;
+};
+
 export const events = pgTable("event", {
   id: uuid("id").primaryKey().defaultRandom(),
   organizationId: uuid("organization_id")
@@ -21,6 +41,7 @@ export const events = pgTable("event", {
   description: text("description").notNull().default(""),
   noticeHtml: text("notice_html"),
   paymentHtml: text("payment_html"),
+  branding: jsonb("branding").$type<EventBranding>().notNull().default({}),
   status: text("status").notNull().default("draft"),
   registrationOpen: boolean("registration_open").notNull().default(false),
   registrationDeadline: timestamp("registration_deadline", { withTimezone: true }),

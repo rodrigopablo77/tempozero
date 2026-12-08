@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { getOwnedEvent } from "@/modules/events/crud";
 import { listCompetitions } from "@/modules/events/competitions";
 import { GENDER_ANSWER_KEY, isCategoryFormField } from "@/modules/events/category-eligibility";
@@ -55,7 +56,7 @@ export default async function EventParticipantsPage({
   const query = await searchParams;
   const event = await getOwnedEvent(id, session.organizationId);
   if (!event) redirect("/admin/events");
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
   const rows = await listEventRegistrations(id, session.organizationId);
   const competitions = await listCompetitions(id);
   const formFields = await listFormFields(id);
@@ -69,7 +70,7 @@ export default async function EventParticipantsPage({
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const registrationId = String(formData.get("registrationId") ?? "");
@@ -103,7 +104,7 @@ export default async function EventParticipantsPage({
   async function resendMail(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const registrationId = String(formData.get("registrationId") ?? "");

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import {
   deleteCompetition,
   listCompetitionsWithAvailability,
@@ -25,13 +26,13 @@ export default async function EventCompetitionsPage({
   const event = await getOwnedEvent(id, session.organizationId);
   if (!event) redirect("/admin/events");
   const comps = await listCompetitionsWithAvailability(id);
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
   const editing = query.edit ? comps.find((competition) => competition.id === query.edit) : undefined;
 
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const unlimited = formData.get("unlimited") === "on";
@@ -66,7 +67,7 @@ export default async function EventCompetitionsPage({
   async function remove(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const competitionId = String(formData.get("competitionId") ?? "");

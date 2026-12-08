@@ -4,6 +4,7 @@ import { LegalIntroLinks } from "@/components/legal-links";
 import { listAddOns, visibleAddOnsForCompetition } from "@/modules/events/add-ons";
 import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
+import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
 import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
 import { registerParticipant } from "@/modules/events/register";
 import type { ParticipantGender } from "@/modules/events/types";
@@ -130,8 +131,13 @@ export default async function InscripcionPage({
     );
   }
 
+  const branding = resolveEventBranding(event.branding);
+
   return (
-    <div className="stack register-page">
+    <div
+      className={`stack register-page event-theme-${branding.theme}`}
+      style={brandingCssVars(branding)}
+    >
       <header>
         <p className="hint">
           <Link href={`/eventos/${eventId}`}>{event.name}</Link>

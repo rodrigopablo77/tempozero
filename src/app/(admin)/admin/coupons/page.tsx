@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import {
   createBulkCoupons,
   createCoupon,
@@ -43,7 +44,8 @@ export default async function CouponsPage({
   const session = await auth();
   if (!session?.organizationId) redirect("/admin/elegir");
   const params = await searchParams;
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
+  const title = session.role === "organizer" ? "Cupones Organizador" : "Cupones Admin";
   const [rows, events] = await Promise.all([
     listOrganizationCoupons(session.organizationId),
     listOrganizationEvents(session.organizationId),
@@ -69,7 +71,7 @@ export default async function CouponsPage({
   async function create(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || !canManageOrgContent(current.role)) {
       redirect("/admin");
     }
     const known = await listOrganizationEvents(current.organizationId);
@@ -104,7 +106,7 @@ export default async function CouponsPage({
   async function remove(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || !canManageOrgContent(current.role)) {
       redirect("/admin");
     }
     const result = await deleteCoupon(current.organizationId, String(formData.get("couponId") ?? ""));
@@ -115,7 +117,7 @@ export default async function CouponsPage({
   return (
     <div className="stack">
       <PageIntro
-        title="Cupones"
+        title={title}
         lede="Un cupón reduce el total. Se aplica al momento del pago del participante."
         action={
           canEdit ? (
