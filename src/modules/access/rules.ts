@@ -18,16 +18,25 @@ export function canRemoveOwner(activeOwnerCount: number): boolean {
   return activeOwnerCount > 1;
 }
 
-export type OrgRole = "owner" | "admin" | "staff";
+export type OrgRole = "owner" | "admin" | "staff" | "organizer";
 export type StaffMode = "none" | "all" | "specific" | "all_except";
 export type EventLevel = "viewer" | "operator" | "event_admin";
 export type NavProfile = "full" | "events_coupons";
+
+export function canManageOrgContent(role: OrgRole | null | undefined): boolean {
+  return role === "owner" || role === "admin" || role === "organizer";
+}
 
 export function isNavBlockedForProfile(navProfile: NavProfile, pathname: string): boolean {
   if (navProfile !== "events_coupons") return false;
   if (!pathname || pathname === "/admin/elegir") return false;
   const allowedExact = new Set(["/admin"]);
-  const allowedPrefixes = ["/admin/events", "/admin/coupons", "/admin/profile"];
+  const allowedPrefixes = [
+    "/admin/events",
+    "/admin/coupons",
+    "/admin/organizer",
+    "/admin/profile",
+  ];
   if (allowedExact.has(pathname)) return false;
   return !allowedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
@@ -42,15 +51,23 @@ export function canSaveStaff(advancedRolesEnabled: boolean, role: OrgRole): Pass
 const STAFF_BLOCKED = [
   "/admin/billing",
   "/admin/settings",
-  "/admin/website",
   "/admin/analytics",
   "/admin/communications",
   "/admin/contacts",
   "/admin/coupons",
+  "/admin/administracion",
+  "/admin/organizer",
 ];
 
 export function isStaffBlockedSection(pathname: string): boolean {
   return STAFF_BLOCKED.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+/** Organizador: Eventos/Cupones (vía secciones organizador) y perfil. */
+export function isOrganizerBlockedSection(pathname: string): boolean {
+  if (!pathname || pathname === "/admin" || pathname === "/admin/elegir") return false;
+  const allowed = ["/admin/organizer", "/admin/profile", "/admin/events", "/admin/coupons"];
+  return !allowed.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export function staffSeesEvent(input: {

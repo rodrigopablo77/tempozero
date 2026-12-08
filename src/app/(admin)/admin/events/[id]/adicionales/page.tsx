@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { deleteAddOn, hideAddOn, listAddOns, saveAddOn } from "@/modules/events/add-ons";
 import { getOwnedEvent } from "@/modules/events/crud";
 import { EventNav } from "../../event-nav";
@@ -19,13 +20,13 @@ export default async function EventAddOnsPage({
   const event = await getOwnedEvent(id, session.organizationId);
   if (!event) redirect("/admin/events");
   const items = await listAddOns(id);
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
   const editing = query.edit ? items.find((item) => item.id === query.edit) : undefined;
 
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const options = String(formData.get("options") ?? "")
@@ -60,7 +61,7 @@ export default async function EventAddOnsPage({
   async function hide(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     await hideAddOn(id, current.organizationId, String(formData.get("addOnId") ?? ""));
@@ -70,7 +71,7 @@ export default async function EventAddOnsPage({
   async function remove(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await deleteAddOn(id, current.organizationId, String(formData.get("addOnId") ?? ""));

@@ -8,15 +8,32 @@ const items: Array<{ href: string; label: string; paid?: boolean; roles: OrgRole
   { href: "/admin", label: "Panel", roles: ["owner", "admin", "staff"], profiles: ["full", "events_coupons"] },
   { href: "/admin/contacts", label: "Contactos", roles: ["owner", "admin"], profiles: ["full"] },
   { href: "/admin/import-export", label: "Import / Export", roles: ["owner", "admin"], profiles: ["full"] },
-  { href: "/admin/events", label: "Eventos", roles: ["owner", "admin", "staff"], profiles: ["full", "events_coupons"] },
-  { href: "/admin/coupons", label: "Cupones", roles: ["owner", "admin"], profiles: ["full", "events_coupons"] },
-  { href: "/admin/website", label: "Página web", roles: ["owner", "admin"], profiles: ["full"] },
+  { href: "/admin/events", label: "Eventos Admin", roles: ["owner", "admin", "staff"], profiles: ["full", "events_coupons"] },
+  { href: "/admin/coupons", label: "Cupones Admin", roles: ["owner", "admin"], profiles: ["full", "events_coupons"] },
+  {
+    href: "/admin/organizer/events",
+    label: "Eventos Organizador",
+    roles: ["organizer"],
+    profiles: ["full", "events_coupons"],
+  },
+  {
+    href: "/admin/organizer/coupons",
+    label: "Cupones Organizador",
+    roles: ["organizer"],
+    profiles: ["full", "events_coupons"],
+  },
+  { href: "/admin/administracion", label: "Administración", roles: ["owner", "admin"], profiles: ["full"] },
   { href: "/admin/panel", label: "Panel de administración", roles: ["owner"], profiles: ["full"] },
   { href: "/admin/communications", label: "Comunicaciones", paid: true, roles: ["owner", "admin"], profiles: ["full"] },
   { href: "/admin/analytics", label: "Analítica", paid: true, roles: ["owner", "admin"], profiles: ["full"] },
   { href: "/admin/billing", label: "Facturación", roles: ["owner"], profiles: ["full"] },
   { href: "/admin/settings", label: "Configuración", roles: ["owner"], profiles: ["full"] },
-  { href: "/admin/profile", label: "Perfil", roles: ["owner", "admin", "staff"], profiles: ["full", "events_coupons"] },
+  {
+    href: "/admin/profile",
+    label: "Perfil",
+    roles: ["owner", "admin", "staff", "organizer"],
+    profiles: ["full", "events_coupons"],
+  },
 ];
 
 export function AdminNav({ role, navProfile = "full" }: { role: OrgRole; navProfile?: NavProfile }) {
@@ -28,7 +45,7 @@ export function AdminNav({ role, navProfile = "full" }: { role: OrgRole; navProf
         .map((item) => {
           const current = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
           return (
-            <Link key={item.href} href={item.href} aria-current={current ? "page" : undefined}>
+            <Link key={`${item.href}:${item.label}`} href={item.href} aria-current={current ? "page" : undefined}>
               <span>{item.label}</span>
               {item.paid ? <span className="badge">De pago</span> : null}
             </Link>

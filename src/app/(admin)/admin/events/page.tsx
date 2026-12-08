@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { createEvent, listOrganizationEvents } from "@/modules/events/crud";
 import { EmptyTable, PageIntro } from "../listing";
 
@@ -36,10 +37,13 @@ export default async function EventsPage({
     to: params.to,
   });
 
+  const canEdit = canManageOrgContent(session.role);
+  const title = session.role === "organizer" ? "Eventos Organizador" : "Eventos Admin";
+
   async function create(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || !canManageOrgContent(current.role)) {
       redirect("/admin");
     }
     const result = await createEvent(current.organizationId, {
@@ -56,10 +60,10 @@ export default async function EventsPage({
   return (
     <div className="stack">
       <PageIntro
-        title="Eventos"
+        title={title}
         lede="Borrador, publicado o cancelado. Publicar pide nombre, fecha, lugar y al menos una competencia."
         action={
-          session.role === "owner" || session.role === "admin" ? (
+          canEdit ? (
             <a className="button" href="#crear">
               Crear evento
             </a>
@@ -68,7 +72,7 @@ export default async function EventsPage({
       />
       {params.error ? <p className="error">{params.error}</p> : null}
 
-      {(session.role === "owner" || session.role === "admin") && (
+      {canEdit && (
         <section className="card" id="crear">
           <h2>Nuevo evento</h2>
           <form action={create} className="stack">

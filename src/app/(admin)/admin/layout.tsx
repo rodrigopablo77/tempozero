@@ -5,8 +5,11 @@ import { getDb, hasDatabase } from "@/db/client";
 import { organizations } from "@/db/schema/access";
 import { auth, signOut } from "@/lib/auth";
 import { isStaffBlockedSection } from "@/modules/access/event-guard";
-import { isNavBlockedForProfile, type NavProfile } from "@/modules/access/rules";
-import { getSiteSettings } from "@/modules/site/settings";
+import {
+  isNavBlockedForProfile,
+  isOrganizerBlockedSection,
+  type NavProfile,
+} from "@/modules/access/rules";
 import { AdminNav } from "./nav";
 import { AppShell } from "./shell";
 
@@ -23,9 +26,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (session.role === "staff" && isStaffBlockedSection(path)) {
     redirect("/admin");
   }
+  if (session.role === "organizer" && isOrganizerBlockedSection(path)) {
+    redirect("/admin/organizer/events");
+  }
 
   let navProfile: NavProfile = "full";
-  let logoUrl: string | null = null;
+  const logoUrl: string | null = null;
   if (session.organizationId && hasDatabase()) {
     try {
       const db = getDb();
@@ -36,10 +42,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         .limit(1);
       navProfile = org?.navProfile === "events_coupons" ? "events_coupons" : "full";
       if (isNavBlockedForProfile(navProfile, path)) {
-        redirect("/admin/events");
+        redirect(session.role === "organizer" ? "/admin/organizer/events" : "/admin/events");
       }
-      const settings = await getSiteSettings(session.organizationId);
-      logoUrl = settings.coverImage;
     } catch {
       navProfile = "full";
     }

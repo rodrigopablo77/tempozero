@@ -6,7 +6,7 @@ declare module "next-auth" {
     membershipId?: string;
     organizationId?: string;
     organizationName?: string;
-    role?: "owner" | "admin" | "staff";
+    role?: "owner" | "admin" | "staff" | "organizer";
     user: DefaultSession["user"] & { id: string };
   }
 }

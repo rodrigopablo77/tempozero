@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { canManageOrgContent } from "@/modules/access/rules";
 import { listCompetitions } from "@/modules/events/competitions";
 import { deleteEvent, getOwnedEvent, updateEvent } from "@/modules/events/crud";
 import { eventBannerPath, toEventImageDataUrl, validateEventImage } from "@/modules/events/event-image";
@@ -37,12 +38,12 @@ export default async function EventEditPage({
   const comps = await listCompetitions(id);
   const blockers = await getPublishBlockers(id);
   const blockerMessages = describePublishBlockers(blockers);
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = canManageOrgContent(session.role);
 
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const deadlineRaw = String(formData.get("registrationDeadline") ?? "");
@@ -79,7 +80,7 @@ export default async function EventEditPage({
   async function publish() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await publishEvent(id, current.organizationId);
@@ -90,7 +91,7 @@ export default async function EventEditPage({
   async function openRegistration() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await setRegistrationOpen(id, current.organizationId, true);
@@ -101,7 +102,7 @@ export default async function EventEditPage({
   async function closeRegistration() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await setRegistrationOpen(id, current.organizationId, false);
@@ -112,7 +113,7 @@ export default async function EventEditPage({
   async function cancel() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     await cancelEvent(id, current.organizationId);
@@ -122,7 +123,7 @@ export default async function EventEditPage({
   async function remove() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || (!canManageOrgContent(current.role))) {
       redirect("/admin");
     }
     const result = await deleteEvent(id, current.organizationId);

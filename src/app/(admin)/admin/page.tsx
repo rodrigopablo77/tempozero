@@ -29,10 +29,16 @@ export default async function AdminHomePage() {
   const session = await auth();
   const name = session?.user?.name?.split(" ")[0] ?? "";
   const role = session?.role;
-  const actions = [{ href: "/admin/events", label: "Crear evento" }];
-  if (role === "owner" || role === "admin") actions.push({ href: "/admin/website", label: "Página web" });
+  const actions =
+    role === "organizer"
+      ? [{ href: "/admin/organizer/events", label: "Eventos Organizador" }]
+      : [{ href: "/admin/events", label: "Crear evento" }];
   if (role === "owner") actions.push({ href: "/admin/settings", label: "Configuración" });
-  if (role === "admin") actions.push({ href: "/admin/coupons", label: "Cupones" });
+  if (role === "owner" || role === "admin") {
+    actions.push({ href: "/admin/administracion", label: "Administración" });
+  }
+  if (role === "admin") actions.push({ href: "/admin/coupons", label: "Cupones Admin" });
+  if (role === "organizer") actions.push({ href: "/admin/organizer/coupons", label: "Cupones Organizador" });
   const recentEvents = session?.organizationId
     ? (await listOrganizationEvents(session.organizationId)).slice(0, 5)
     : [];

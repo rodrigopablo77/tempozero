@@ -44,14 +44,18 @@ export async function inviteMember(input: {
   role: OrgRole;
   actorRole: OrgRole;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
-  if (input.actorRole !== "owner") {
-    return { ok: false, message: "Solo la propietaria administra al equipo." };
+  const canInviteAsOwner = input.actorRole === "owner";
+  const canInviteOrganizerAsAdmin = input.actorRole === "admin" && input.role === "organizer";
+  if (!canInviteAsOwner && !canInviteOrganizerAsAdmin) {
+    return { ok: false, message: "No tienes permiso para invitar a este rol." };
   }
   const db = getDb();
   const [organization] = await db.select().from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
   if (!organization) return { ok: false, message: "No encontramos la organización." };
-  const staff = canSaveStaff(organization.advancedRolesEnabled, input.role);
-  if (!staff.ok) return staff;
+  if (input.role !== "organizer") {
+    const staff = canSaveStaff(organization.advancedRolesEnabled, input.role);
+    if (!staff.ok) return staff;
+  }
 
   const email = normalizeEmail(input.email);
   const [existing] = await db
