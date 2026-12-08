@@ -44,6 +44,59 @@ export const pageCopy = defineType({
   },
 });
 
+/** Sobrescribe textos de marketing (claves i18n) por idioma. No afecta /admin. */
+export const messageBundle = defineType({
+  name: "messageBundle",
+  title: "Textos UI (marketing)",
+  type: "document",
+  fields: [
+    defineField({
+      name: "locale",
+      title: "Idioma",
+      type: "string",
+      options: {
+        list: [
+          { title: "Español", value: "es" },
+          { title: "English", value: "en" },
+          { title: "Português", value: "pt" },
+        ],
+      },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "entries",
+      title: "Textos",
+      type: "array",
+      of: [
+        {
+          type: "object",
+          fields: [
+            defineField({
+              name: "key",
+              title: "Clave (ej. home.promise)",
+              type: "string",
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: "value",
+              title: "Texto",
+              type: "text",
+              validation: (rule) => rule.required(),
+            }),
+          ],
+          preview: {
+            select: { title: "key", subtitle: "value" },
+          },
+        },
+      ],
+    }),
+  ],
+  preview: {
+    select: { title: "locale" },
+    prepare: ({ title }) => ({ title: `Textos ${String(title || "").toUpperCase()}` }),
+  },
+});
+
 export const siteSettings = defineType({
   name: "siteSettings",
   title: "Configuración del sitio",

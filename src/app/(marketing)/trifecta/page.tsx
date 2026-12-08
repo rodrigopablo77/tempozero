@@ -1,6 +1,7 @@
 ﻿import Link from "next/link";
 import { T } from "@/marketing/components/t";
 import { site } from "@/marketing/content/site";
+import { getPageCopy } from "@/marketing/lib/cms";
 import type { MessageId } from "@/marketing/lib/i18n";
 import { buildMetadata } from "@/marketing/lib/seo";
 
@@ -40,15 +41,17 @@ const dates: { name: string; detail: MessageId; when: MessageId }[] = [
   },
 ];
 
-export default function TrifectaPage() {
+export default async function TrifectaPage() {
+  const pageCopy = await getPageCopy("trifecta");
+
   return (
     <section className="section">
       <div className="container">
         <h1 className="display section-title">
-          <T id="trifecta.title" />
+          {pageCopy?.h1 || <T id="trifecta.title" />}
         </h1>
         <p className="max-w-3xl text-lg muted">
-          <T id="trifecta.lead" />
+          {pageCopy?.lead || <T id="trifecta.lead" />}
         </p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-3">
