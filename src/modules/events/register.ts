@@ -120,6 +120,21 @@ export async function registerParticipant(
         throw new Error("FULL");
       }
 
+      const [duplicate] = await tx
+        .select({ id: registrations.id })
+        .from(registrations)
+        .where(
+          and(
+            eq(registrations.competitionId, competition.id),
+            eq(registrations.email, participant.email),
+            ne(registrations.status, "cancelled"),
+          ),
+        )
+        .limit(1);
+      if (duplicate) {
+        throw new Error("DUPLICATE");
+      }
+
       const status = event.isFree || competition.priceCents === 0 ? "confirmed" : "pending_payment";
       const now = new Date();
       const [row] = await tx
@@ -211,6 +226,12 @@ export async function registerParticipant(
     const message = error instanceof Error ? error.message : "";
     if (message === "FULL") return { ok: false, message: "Esta competencia ya no tiene cupo." };
     if (message === "NO_COMPETITION") return { ok: false, message: "No se encontró la competencia." };
+    if (message === "DUPLICATE") {
+      return {
+        ok: false,
+        message: "Ya tienes una inscripción activa en esta competencia con ese correo. No puedes registrar y pagar de nuevo.",
+      };
+    }
     return { ok: false, message: "No se pudo consultar el cupo. Intenta de nuevo." };
   }
 }

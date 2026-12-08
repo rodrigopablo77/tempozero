@@ -14,6 +14,11 @@ import type { FormFieldType } from "@/modules/events/types";
 import { getDb } from "@/db/client";
 import { events } from "@/db/schema/events";
 import { eq } from "drizzle-orm";
+import {
+  ensureDefaultEventMethods,
+  listEnabledEventMethods,
+  setEventPaymentMethod,
+} from "@/modules/payments/totals";
 import { CompetitionScopeField } from "../../competition-scope-field";
 import { EventNav } from "../../event-nav";
 import { FormFieldsTable } from "../../form-fields-table";
@@ -36,6 +41,27 @@ export default async function EventPaymentsPage({
   const competitions = await listCompetitions(id);
   const competitionOptions = competitions.map((c) => ({ id: c.id, name: c.name }));
   const canEdit = canManageOrgContent(session.role);
+  await ensureDefaultEventMethods(id);
+  const enabledMethods = await listEnabledEventMethods(id);
+
+  async function saveMethods(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
+    const owned = await getOwnedEvent(id, current.organizationId);
+    if (!owned) redirect("/admin/events");
+    await setEventPaymentMethod({
+      eventId: id,
+      method: "mercadopago",
+      enabled: formData.get("mercadopago") === "on",
+    });
+    await setEventPaymentMethod({
+      eventId: id,
+      method: "transfer",
+      enabled: formData.get("transfer") === "on",
+    });
+    redirect(`/admin/events/${id}/pagos?saved=1`);
+  }
 
   async function saveHtml(formData: FormData) {
     "use server";
@@ -96,13 +122,40 @@ export default async function EventPaymentsPage({
           </p>
           <h1>Pagos</h1>
           <p className="lede">
-            Instrucciones de pago y campos (por ejemplo comprobante) que se muestran en la inscripción.
+            Medios en línea (Mercado Pago), instrucciones manuales y campos (por ejemplo comprobante).
           </p>
         </div>
       </header>
       <EventNav eventId={id} current="/pagos" />
       {query.error ? <p className="error">{query.error}</p> : null}
       {query.saved ? <p className="notice">Cambios guardados.</p> : null}
+
+      <section className="card stack">
+        <h2>Medios de cobro del evento</h2>
+        <p className="lede">
+          Los cobros en línea usan la cuenta Mercado Pago de la organización (Ajustes → Pagos) o la de
+          plataforma Tempozero.
+        </p>
+        {canEdit ? (
+          <form action={saveMethods} className="stack">
+            <label className="switch-row">
+              <input
+                name="mercadopago"
+                type="checkbox"
+                defaultChecked={enabledMethods.includes("mercadopago")}
+              />
+              Mercado Pago
+            </label>
+            <label className="switch-row">
+              <input name="transfer" type="checkbox" defaultChecked={enabledMethods.includes("transfer")} />
+              Transferencia / instrucciones HTML
+            </label>
+            <button type="submit">Guardar medios</button>
+          </form>
+        ) : (
+          <p>{enabledMethods.join(", ") || "Ninguno"}</p>
+        )}
+      </section>
 
       {canEdit ? (
         <section className="card">

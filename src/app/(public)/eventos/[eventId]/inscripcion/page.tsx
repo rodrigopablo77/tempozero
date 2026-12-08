@@ -106,6 +106,11 @@ export default async function InscripcionPage({
     }
     const bib =
       result.bib && published?.showBibOnConfirmation ? `&bib=${encodeURIComponent(result.bib)}` : "";
+    if (result.status === "pending_payment") {
+      redirect(
+        `/eventos/${eventId}/pago?registrationId=${encodeURIComponent(result.registrationId)}`,
+      );
+    }
     redirect(
       `/eventos/${eventId}/inscripcion?ok=1&status=${encodeURIComponent(result.status)}&registrationId=${encodeURIComponent(result.registrationId)}${bib}`,
     );
@@ -121,6 +126,11 @@ export default async function InscripcionPage({
             : "Tu inscripción quedó pendiente de pago."}
         </p>
         {query.bib ? <p>Folio: {query.bib}</p> : null}
+        {query.status === "pending_payment" && query.registrationId ? (
+          <Link className="button" href={`/eventos/${eventId}/pago?registrationId=${encodeURIComponent(query.registrationId)}`}>
+            Ir a pagar
+          </Link>
+        ) : null}
         {query.registrationId ? (
           <a className="button" href={`/eventos/${eventId}/carta?registrationId=${encodeURIComponent(query.registrationId)}`}>
             Descargar carta de exoneración (PDF)
