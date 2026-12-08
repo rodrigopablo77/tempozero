@@ -24,6 +24,7 @@ type FormFieldOption = {
   fieldType: string;
   required: boolean;
   options: string[];
+  section?: string;
 };
 
 type AddOnOption = {
@@ -51,6 +52,8 @@ export function RegistrationForm({
   competitions,
   selectedCompetitionId,
   fields,
+  paymentFields = [],
+  paymentHtml = null,
   addOns,
   action,
 }: {
@@ -59,6 +62,8 @@ export function RegistrationForm({
   competitions: CompetitionOption[];
   selectedCompetitionId: string;
   fields: FormFieldOption[];
+  paymentFields?: FormFieldOption[];
+  paymentHtml?: string | null;
   addOns: AddOnOption[];
   action: (formData: FormData) => void | Promise<void>;
 }) {
@@ -69,6 +74,8 @@ export function RegistrationForm({
   const [gender, setGender] = useState<Gender | "">("");
   const [birthDate, setBirthDate] = useState("");
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  const [fileStatus, setFileStatus] = useState<Record<string, "idle" | "uploading" | "ready" | "error">>({});
+  const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
   const [suggestions, setSuggestions] = useState<ProfileSuggestion[]>([]);
   const [lookupState, setLookupState] = useState<"idle" | "loading" | "done">("idle");
   const [lookupHint, setLookupHint] = useState("");
@@ -78,8 +85,10 @@ export function RegistrationForm({
   const [photoError, setPhotoError] = useState("");
 
   const categoryReady = Boolean(gender && birthDate);
-  const categoryFields = fields.filter((field) => isCategoryFormField(field));
-  const otherFields = fields.filter((field) => !isCategoryFormField(field));
+  const formFields = fields.filter((field) => field.section !== "payment");
+  const categoryFields = formFields.filter((field) => isCategoryFormField(field));
+  const otherFields = formFields.filter((field) => !isCategoryFormField(field));
+  const uploadingFiles = Object.values(fileStatus).some((status) => status === "uploading");
 
   useEffect(() => {
     const normalized = email.trim().toLowerCase();
@@ -140,8 +149,8 @@ export function RegistrationForm({
 
     setFieldValues((current) => {
       const next = { ...current };
-      for (const field of fields) {
-        if (field.fieldType === "heading") continue;
+      for (const field of [...formFields, ...paymentFields]) {
+        if (field.fieldType === "heading" || field.fieldType === "file") continue;
         if (current[field.id]) continue;
         if (profile.phone && isPhoneFieldLabel(field.label)) {
           next[field.id] = profile.phone;
@@ -159,6 +168,66 @@ export function RegistrationForm({
       }
       return next;
     });
+  }
+
+  async function uploadAttachment(fieldId: string, file: File | null, required: boolean) {
+    setFileErrors((current) => ({ ...current, [fieldId]: "" }));
+    if (!file) {
+      setFieldValues((current) => ({ ...current, [fieldId]: "" }));
+      setFileStatus((current) => ({ ...current, [fieldId]: required ? "idle" : "idle" }));
+      return;
+    }
+
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    if (!allowed.includes(file.type)) {
+      setFileStatus((current) => ({ ...current, [fieldId]: "error" }));
+      setFileErrors((current) => ({
+        ...current,
+        [fieldId]: "Usa un archivo PDF, JPG, PNG o WebP.",
+      }));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFileStatus((current) => ({ ...current, [fieldId]: "error" }));
+      setFileErrors((current) => ({
+        ...current,
+        [fieldId]: "El archivo no puede superar 5 MB.",
+      }));
+      return;
+    }
+
+    setFileStatus((current) => ({ ...current, [fieldId]: "uploading" }));
+    try {
+      const signedResponse = await fetch("/api/uploads/registration-file", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: file.type, contentLength: file.size }),
+      });
+      const signed = (await signedResponse.json()) as {
+        ok?: boolean;
+        message?: string;
+        uploadUrl?: string;
+        key?: string;
+      };
+      if (!signedResponse.ok || !signed.ok || !signed.uploadUrl || !signed.key) {
+        throw new Error(signed.message || "No se pudo preparar la carga.");
+      }
+      const put = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!put.ok) throw new Error("No se pudo subir el archivo.");
+      setFieldValues((current) => ({ ...current, [fieldId]: signed.key! }));
+      setFileStatus((current) => ({ ...current, [fieldId]: "ready" }));
+    } catch (error) {
+      setFileStatus((current) => ({ ...current, [fieldId]: "error" }));
+      setFileErrors((current) => ({
+        ...current,
+        [fieldId]: error instanceof Error ? error.message : "No se pudo subir el archivo.",
+      }));
+      setFieldValues((current) => ({ ...current, [fieldId]: "" }));
+    }
   }
 
   function renderField(field: FormFieldOption, full = true) {
@@ -184,6 +253,29 @@ export function RegistrationForm({
     if (categoryField && options.length === 0) return null;
     const className = full ? "full" : undefined;
     const value = fieldValues[field.id] ?? "";
+
+    if (field.fieldType === "file") {
+      return (
+        <div key={field.id} className={className ? `${className} stack` : "stack"}>
+          <label>
+            {field.label}
+            <input
+              type="file"
+              accept="application/pdf,image/jpeg,image/png,image/webp"
+              required={field.required && !value}
+              onChange={(event) => {
+                void uploadAttachment(field.id, event.target.files?.[0] ?? null, field.required);
+              }}
+            />
+          </label>
+          <input type="hidden" name={`field_${field.id}`} value={value} />
+          <p className="hint">PDF, JPG, PNG o WebP · máximo 5 MB</p>
+          {fileStatus[field.id] === "uploading" ? <p className="hint">Subiendo archivo…</p> : null}
+          {fileStatus[field.id] === "ready" ? <p className="hint">Archivo listo.</p> : null}
+          {fileErrors[field.id] ? <p className="error">{fileErrors[field.id]}</p> : null}
+        </div>
+      );
+    }
 
     if (field.fieldType === "textarea") {
       return (
@@ -234,7 +326,6 @@ export function RegistrationForm({
           name={`field_${field.id}`}
           type={field.fieldType === "number" ? "number" : "text"}
           required={field.required}
-          placeholder={field.fieldType === "file" ? "Clave del archivo" : undefined}
           value={value}
           onChange={(event) =>
             setFieldValues((current) => ({ ...current, [field.id]: event.target.value }))
@@ -298,7 +389,9 @@ export function RegistrationForm({
     }
   }
 
-  const visibleCategories = categoryReady ? categoryFields.map((field) => renderField(field)).filter(Boolean) : [];
+  const visibleCategories = categoryReady
+    ? categoryFields.map((field) => renderField(field)).filter(Boolean)
+    : [];
 
   return (
     <form action={action} className="stack register-form">
@@ -314,11 +407,16 @@ export function RegistrationForm({
             required
             onChange={(event) => {
               const chosen = competitions.find((competition) => competition.id === event.target.value);
-              if (chosen?.mode === "team") {
+              if (!chosen) return;
+              if (chosen.mode === "team") {
                 window.location.assign(
                   `/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(chosen.id)}`,
                 );
+                return;
               }
+              window.location.assign(
+                `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(chosen.id)}`,
+              );
             }}
           >
             {competitions.map((competition) => (
@@ -414,7 +512,8 @@ export function RegistrationForm({
 
         {categoryFields.length > 0 ? (
           <p className="hint full">
-            Primero elige género y fecha de nacimiento. La categoría se filtra con esos datos.
+            Primero elige género y fecha de nacimiento. La categoría se filtra con esos datos y con la
+            competencia seleccionada.
           </p>
         ) : null}
 
@@ -427,7 +526,7 @@ export function RegistrationForm({
           </label>
         ) : null}
         {categoryReady && categoryFields.length > 0 && visibleCategories.length === 0 ? (
-          <p className="hint full">No hay categoría para tu género o edad.</p>
+          <p className="hint full">No hay categoría para tu género, edad o competencia.</p>
         ) : null}
         {visibleCategories}
 
@@ -479,7 +578,22 @@ export function RegistrationForm({
         {photoError ? <p className="error full">{photoError}</p> : null}
         {photoPreview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photoPreview} alt="Vista previa de tu foto" className="full" style={{ maxWidth: 220, borderRadius: 12 }} />
+          <img
+            src={photoPreview}
+            alt="Vista previa de tu foto"
+            className="full"
+            style={{ maxWidth: 220, borderRadius: 12 }}
+          />
+        ) : null}
+
+        {paymentHtml || paymentFields.length > 0 ? (
+          <section className="full stack" aria-labelledby="payment-heading">
+            <h2 id="payment-heading">Pagos</h2>
+            {paymentHtml ? (
+              <div className="card" dangerouslySetInnerHTML={{ __html: paymentHtml }} />
+            ) : null}
+            {paymentFields.map((field) => renderField(field))}
+          </section>
         ) : null}
 
         <label className="switch-row full">
@@ -500,11 +614,16 @@ export function RegistrationForm({
 
         <div className="register-actions full">
           <div className="stack">
-            <WaiverDownloadButton eventId={eventId} categoryFieldIds={categoryFields.map((field) => field.id)} />
-            <p className="hint">El PDF usa los datos del evento y los que llevas capturados en este formulario.</p>
+            <WaiverDownloadButton
+              eventId={eventId}
+              categoryFieldIds={categoryFields.map((field) => field.id)}
+            />
+            <p className="hint">
+              El PDF usa los datos del evento y los que llevas capturados en este formulario.
+            </p>
           </div>
-          <button type="submit" disabled={photoStatus === "uploading"}>
-            {photoStatus === "uploading" ? "Subiendo foto…" : "Enviar inscripción"}
+          <button type="submit" disabled={photoStatus === "uploading" || uploadingFiles}>
+            {photoStatus === "uploading" || uploadingFiles ? "Subiendo archivos…" : "Enviar inscripción"}
           </button>
         </div>
       </div>

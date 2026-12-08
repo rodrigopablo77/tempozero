@@ -79,8 +79,10 @@ export default async function ImportExportPage({
       <section className="card stack">
         <h2>Importar contactos</h2>
         <p className="hint">
-          Columnas esperadas: Nombre, Apellido, Fecha de nacimiento, Telefono, Email, Categoria. Si el contacto ya
-          existe, solo se completan los campos vacíos.
+          Layout Tempozero: Bib, Chip ID, Name, Last Name, Gender, Distance, Email, Category, Wave, Chip ID2, Team
+          name, Bib (alphanumeric), Info 1 (nacimiento), Info 2 (tel. emergencia), Info 3 (contacto emergencia), Info
+          4 (foto), Info 5 (comprobante). También se aceptan columnas en español (Nombre/Apellido/Correo). Si el
+          contacto ya existe, solo se completan los campos vacíos.
         </p>
         <form action={importExcel} className="stack" encType="multipart/form-data">
           <label>

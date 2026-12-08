@@ -46,7 +46,11 @@ export default async function InscripcionPage({
     redirect(`/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(selectedAll.id)}`);
   }
   const selected = individualComps.find((c) => c.id === selectedId) ?? null;
-  const fields = selected ? fieldsForCompetition(await listFormFields(eventId), selected.id) : [];
+  const scopedFields = selected
+    ? fieldsForCompetition(await listFormFields(eventId), selected.id)
+    : [];
+  const fields = scopedFields.filter((field) => field.section !== "payment");
+  const paymentFields = scopedFields.filter((field) => field.section === "payment");
   const addOns = selected
     ? visibleAddOnsForCompetition(await listAddOns(eventId), selected.id)
     : [];
@@ -179,7 +183,17 @@ export default async function InscripcionPage({
             fieldType: field.fieldType,
             required: field.required,
             options: field.options,
+            section: field.section,
           }))}
+          paymentFields={paymentFields.map((field) => ({
+            id: field.id,
+            label: field.label,
+            fieldType: field.fieldType,
+            required: field.required,
+            options: field.options,
+            section: field.section,
+          }))}
+          paymentHtml={event.paymentHtml}
           addOns={addOns.map((addOn) => ({
             id: addOn.id,
             name: addOn.name,

@@ -45,6 +45,7 @@ export async function saveRunningCategories(
   eventId: string,
   organizationId: string,
   selections: Record<RunningGroupKey, string[]>,
+  options?: { required?: boolean; competitionIds?: string[] | null },
 ): Promise<ActionResult> {
   const db = getDb();
   const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
@@ -54,12 +55,14 @@ export async function saveRunningCategories(
 
   const existing = await db.select().from(formFields).where(eq(formFields.eventId, eventId));
   let sortOrder = existing.length;
+  const required = options?.required ?? true;
+  const competitionIds = options?.competitionIds ?? null;
 
   for (const group of RUNNING_CATEGORY_GROUPS) {
-    const options = selections[group.key] ?? [];
+    const fieldOptions = selections[group.key] ?? [];
     const current = existing.find((row) => row.label === group.fieldLabel);
 
-    if (options.length === 0) {
+    if (fieldOptions.length === 0) {
       if (current) {
         await db
           .delete(formFields)
@@ -74,8 +77,9 @@ export async function saveRunningCategories(
       {
         label: group.fieldLabel,
         fieldType: "select",
-        required: true,
-        options,
+        required,
+        options: fieldOptions,
+        competitionIds,
         sortOrder: current?.sortOrder ?? sortOrder++,
       },
       current?.id,

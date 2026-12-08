@@ -11,6 +11,9 @@ describe("lista de contactos", () => {
           firstName: "Pablo",
           lastName: "Aburto",
           phone: "2211111111",
+          birthDate: "1989-03-07",
+          gender: "male",
+          lastCategory: "MAMUT",
         },
         {
           id: "p2",
@@ -18,6 +21,9 @@ describe("lista de contactos", () => {
           firstName: "Ezequiel",
           lastName: "Aburto",
           phone: null,
+          birthDate: null,
+          gender: null,
+          lastCategory: null,
         },
       ],
       [
@@ -69,6 +75,9 @@ describe("lista de contactos", () => {
           firstName: "Ana",
           lastName: "López",
           phone: "555",
+          birthDate: null,
+          gender: null,
+          lastCategory: null,
         },
       ],
       [

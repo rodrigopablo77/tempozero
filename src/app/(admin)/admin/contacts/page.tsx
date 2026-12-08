@@ -2,21 +2,67 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { listOrganizationContacts } from "@/modules/contacts/list";
 import { listOrganizationEvents } from "@/modules/events/crud";
-import { EmptyTable, PageIntro } from "../listing";
+import {
+  deleteParticipantProfiles,
+  updateParticipantProfile,
+} from "@/modules/participants/profile";
+import type { ParticipantGender } from "@/modules/events/types";
+import { PageIntro } from "../listing";
+import { ContactsTable } from "./contacts-table";
 
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; event?: string }>;
+  searchParams: Promise<{ q?: string; event?: string; error?: string; saved?: string }>;
 }) {
   const session = await auth();
   if (!session?.organizationId) redirect("/admin/elegir");
   const params = await searchParams;
   const eventId = params.event && params.event !== "all" ? params.event : "all";
+  const canEdit = session.role === "owner" || session.role === "admin";
   const [contacts, events] = await Promise.all([
     listOrganizationContacts(session.organizationId, { q: params.q, eventId }),
     listOrganizationEvents(session.organizationId),
   ]);
+
+  async function updateContact(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+      redirect("/admin");
+    }
+    const contactId = String(formData.get("contactId") ?? "");
+    const genderRaw = String(formData.get("gender") ?? "");
+    const result = await updateParticipantProfile(contactId, {
+      email: String(formData.get("email") ?? ""),
+      firstName: String(formData.get("firstName") ?? ""),
+      lastName: String(formData.get("lastName") ?? ""),
+      phone: String(formData.get("phone") ?? "") || null,
+      birthDate: String(formData.get("birthDate") ?? "") || null,
+      gender: (genderRaw === "male" || genderRaw === "female"
+        ? genderRaw
+        : null) as ParticipantGender | null,
+      lastCategory: String(formData.get("lastCategory") ?? "") || null,
+    });
+    if (!result.ok) {
+      redirect(`/admin/contacts?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect("/admin/contacts?saved=1");
+  }
+
+  async function deleteContacts(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+      redirect("/admin");
+    }
+    const ids = formData.getAll("contactIds").map(String);
+    const result = await deleteParticipantProfiles(ids);
+    if (!result.ok) {
+      redirect(`/admin/contacts?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect("/admin/contacts?saved=1");
+  }
 
   return (
     <div className="stack">
@@ -24,6 +70,8 @@ export default async function ContactsPage({
         title="Contactos"
         lede="Directorio de participantes (importados e inscritos). Un correo puede aparecer varias veces si hay distintas personas."
       />
+      {params.error ? <p className="error">{params.error}</p> : null}
+      {params.saved ? <p className="notice">Cambios guardados.</p> : null}
       <section className="card stack">
         <form className="filters" action="/admin/contacts">
           <label>
@@ -59,41 +107,12 @@ export default async function ContactsPage({
             {contacts.length === 1 ? "" : "s"}
           </p>
         </div>
-        {contacts.length === 0 ? (
-          <EmptyTable
-            columns={["Nombre", "Correo", "Teléfono", "Eventos en los que participó"]}
-            message="Todavía no hay contactos. Impórtalos en Import / Export o espera a que alguien se inscriba."
-          />
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">Correo</th>
-                  <th scope="col">Teléfono</th>
-                  <th scope="col">Eventos en los que participó</th>
-                </tr>
-              </thead>
-              <tbody>
-                {contacts.map((contact) => (
-                  <tr key={contact.id}>
-                    <td>
-                      {contact.firstName} {contact.lastName}
-                    </td>
-                    <td>{contact.email}</td>
-                    <td>{contact.phone || "—"}</td>
-                    <td>
-                      {contact.events.length > 0
-                        ? contact.events.map((event) => event.name).join(", ")
-                        : "Sin eventos aún"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <ContactsTable
+          contacts={contacts}
+          canEdit={canEdit}
+          updateAction={updateContact}
+          deleteAction={deleteContacts}
+        />
       </section>
     </div>
   );

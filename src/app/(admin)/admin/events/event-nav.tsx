@@ -6,6 +6,7 @@ const links = [
   { suffix: "/formulario", label: "Formulario" },
   { suffix: "/adicionales", label: "Adicionales" },
   { suffix: "/participantes", label: "Participantes" },
+  { suffix: "/pagos", label: "Pagos" },
 ] as const;
 
 export function EventNav({ eventId, current }: { eventId: string; current: string }) {

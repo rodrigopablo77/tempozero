@@ -12,10 +12,17 @@ const ALLOWED_TYPES = {
   "image/webp": "webp",
 } as const;
 
+const ALLOWED_ATTACHMENT_TYPES = {
+  ...ALLOWED_TYPES,
+  "application/pdf": "pdf",
+} as const;
+
 export type AllowedPhotoContentType = keyof typeof ALLOWED_TYPES;
+export type AllowedAttachmentContentType = keyof typeof ALLOWED_ATTACHMENT_TYPES;
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const KEY_PREFIX = "registrations/";
+const ATTACHMENT_PREFIX = "registration-files/";
 
 function requiredEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -119,4 +126,48 @@ export async function getRegistrationPhotoBytes(
   return { bytes, contentType, filename: `foto-participante.${ext}` };
 }
 
-export { MAX_BYTES as REGISTRATION_PHOTO_MAX_BYTES };
+export function isAllowedAttachmentContentType(
+  value: string,
+): value is AllowedAttachmentContentType {
+  return value in ALLOWED_ATTACHMENT_TYPES;
+}
+
+export function validateRegistrationAttachmentKey(key: string): boolean {
+  return /^registration-files\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/i.test(
+    key.trim(),
+  );
+}
+
+export function buildRegistrationAttachmentKey(contentType: AllowedAttachmentContentType): string {
+  return `${ATTACHMENT_PREFIX}${randomUUID()}.${ALLOWED_ATTACHMENT_TYPES[contentType]}`;
+}
+
+export async function createRegistrationAttachmentUploadUrl(input: {
+  contentType: string;
+  contentLength: number;
+}): Promise<{ uploadUrl: string; key: string; maxBytes: number }> {
+  if (!r2Configured()) {
+    throw new Error("Cloudflare R2 no está configurado.");
+  }
+  if (!isAllowedAttachmentContentType(input.contentType)) {
+    throw new Error("Formato no permitido. Usa PDF, JPG, PNG o WebP.");
+  }
+  if (!Number.isFinite(input.contentLength) || input.contentLength <= 0) {
+    throw new Error("El tamaño del archivo no es válido.");
+  }
+  if (input.contentLength > MAX_BYTES) {
+    throw new Error("El archivo no puede superar 5 MB.");
+  }
+
+  const key = buildRegistrationAttachmentKey(input.contentType);
+  const client = getR2Client();
+  const command = new PutObjectCommand({
+    Bucket: requiredEnv("R2_BUCKET"),
+    Key: key,
+    ContentType: input.contentType,
+  });
+  const uploadUrl = await getSignedUrl(client, command, { expiresIn: 60 * 5 });
+  return { uploadUrl, key, maxBytes: MAX_BYTES };
+}
+
+export { MAX_BYTES as REGISTRATION_PHOTO_MAX_BYTES, MAX_BYTES as REGISTRATION_ATTACHMENT_MAX_BYTES };
