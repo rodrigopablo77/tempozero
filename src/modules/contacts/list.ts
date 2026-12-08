@@ -2,7 +2,11 @@ import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { competitions, events, registrations } from "@/db/schema/events";
 import { participantProfiles } from "@/db/schema/participants";
-import { participantNameKey } from "@/modules/participants/helpers";
+import {
+  birthDateToIso,
+  participantNameKey,
+  parseGenderValue,
+} from "@/modules/participants/helpers";
 
 export type OrganizationContact = {
   id: string;
@@ -10,6 +14,9 @@ export type OrganizationContact = {
   firstName: string;
   lastName: string;
   phone: string | null;
+  birthDate: string | null;
+  gender: string | null;
+  lastCategory: string | null;
   events: Array<{ id: string; name: string }>;
   source: "directory" | "registration" | "both";
 };
@@ -31,6 +38,9 @@ export function mergeContacts(
     firstName: string;
     lastName: string;
     phone: string | null;
+    birthDate: string | null;
+    gender: string | null;
+    lastCategory: string | null;
   }>,
   registrationRows: Array<{
     email: string;
@@ -52,6 +62,9 @@ export function mergeContacts(
       firstName: row.firstName,
       lastName: row.lastName,
       phone: row.phone,
+      birthDate: row.birthDate,
+      gender: row.gender,
+      lastCategory: row.lastCategory,
       events: [],
       source: "directory",
       seen: new Set(),
@@ -68,6 +81,9 @@ export function mergeContacts(
       firstName: row.firstName,
       lastName: row.lastName,
       phone: null,
+      birthDate: null,
+      gender: null,
+      lastCategory: null,
       events: [],
       source: "registration" as const,
       seen: new Set<string>(),
@@ -148,6 +164,9 @@ export async function listOrganizationContacts(
       firstName: row.firstName,
       lastName: row.lastName,
       phone: row.phone,
+      birthDate: birthDateToIso(row.birthDate),
+      gender: parseGenderValue(row.gender),
+      lastCategory: row.lastCategory,
     })),
     registrationRows,
   );
