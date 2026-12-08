@@ -1,17 +1,51 @@
 import * as XLSX from "xlsx";
+import type { ParticipantProfileMeta } from "@/db/schema/participants";
 import {
   inferGenderFromCategory,
   normalizePersonName,
 } from "@/modules/participants/helpers";
+import type { ParticipantGender } from "@/modules/events/types";
 import type { ParticipantProfileInput } from "@/modules/participants/profile";
 
+/** Layout Tempozero (Import / Export). */
+export const TEMPOZERO_HEADERS = [
+  "Bib",
+  "Chip ID",
+  "Name",
+  "Last Name",
+  "Gender",
+  "Distance",
+  "Email",
+  "Category",
+  "Wave",
+  "Chip ID2",
+  "Team name",
+  "Bib (alphanumeric)",
+  "Info 1",
+  "Info 2",
+  "Info 3",
+  "Info 4",
+  "Info 5",
+] as const;
+
 const COLUMN_ALIASES = {
+  bib: ["bib"],
+  chipId: ["chip id", "chip_id", "chipid"],
+  firstName: ["name", "nombre", "first_name", "firstname"],
+  lastName: ["last name", "apellido", "apellidos", "last_name", "lastname"],
+  gender: ["gender", "genero", "género"],
+  distance: ["distance", "distancia"],
   email: ["email", "correo", "e-mail", "mail"],
-  firstName: ["nombre", "name", "first_name", "firstname"],
-  lastName: ["apellido", "apellidos", "last_name", "lastname"],
-  birthDate: ["fecha de nacimiento", "fecha_nacimiento", "birthdate", "birth_date", "nacimiento"],
-  phone: ["telefono", "teléfono", "phone", "celular", "whatsapp"],
-  category: ["categoria", "categoría", "category"],
+  category: ["category", "categoria", "categoría"],
+  wave: ["wave", "ola"],
+  chipId2: ["chip id2", "chip_id2", "chipid2"],
+  teamName: ["team name", "team_name", "equipo"],
+  bibAlphanumeric: ["bib (alphanumeric)", "bib alphanumeric", "bib_alphanumeric"],
+  birthDate: ["info 1", "fecha de nacimiento", "fecha_nacimiento", "birthdate", "birth_date", "nacimiento"],
+  emergencyPhone: ["info 2", "telefono", "teléfono", "phone", "celular", "whatsapp"],
+  emergencyContact: ["info 3", "contacto de emergencia", "emergency contact"],
+  photoUrl: ["info 4", "foto", "photo", "photograph"],
+  paymentProof: ["info 5", "comprobante", "payment proof"],
 } as const;
 
 function normalizeHeader(value: unknown): string {
@@ -28,6 +62,24 @@ function pickColumn(headers: string[], aliases: readonly string[]): string | nul
     const found = headers.find((header) => normalizeHeader(header) === normalizedAlias);
     if (found) return found;
   }
+  return null;
+}
+
+function cellString(raw: unknown): string | null {
+  if (raw == null || raw === "") return null;
+  const value = String(raw).trim();
+  return value || null;
+}
+
+export function parseGenderCell(raw: unknown): ParticipantGender | null {
+  const value = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+  if (!value) return null;
+  if (["male", "m", "varonil", "masculino", "hombre", "h"].includes(value)) return "male";
+  if (["female", "f", "femenil", "femenino", "mujer"].includes(value)) return "female";
   return null;
 }
 
@@ -97,13 +149,24 @@ export function parseParticipantWorkbook(buffer: ArrayBuffer | Buffer): {
   const firstCol = pickColumn(headers, COLUMN_ALIASES.firstName);
   const lastCol = pickColumn(headers, COLUMN_ALIASES.lastName);
   const birthCol = pickColumn(headers, COLUMN_ALIASES.birthDate);
-  const phoneCol = pickColumn(headers, COLUMN_ALIASES.phone);
+  const phoneCol = pickColumn(headers, COLUMN_ALIASES.emergencyPhone);
   const categoryCol = pickColumn(headers, COLUMN_ALIASES.category);
+  const genderCol = pickColumn(headers, COLUMN_ALIASES.gender);
+  const bibCol = pickColumn(headers, COLUMN_ALIASES.bib);
+  const chipIdCol = pickColumn(headers, COLUMN_ALIASES.chipId);
+  const distanceCol = pickColumn(headers, COLUMN_ALIASES.distance);
+  const waveCol = pickColumn(headers, COLUMN_ALIASES.wave);
+  const chipId2Col = pickColumn(headers, COLUMN_ALIASES.chipId2);
+  const teamNameCol = pickColumn(headers, COLUMN_ALIASES.teamName);
+  const bibAlphaCol = pickColumn(headers, COLUMN_ALIASES.bibAlphanumeric);
+  const emergencyContactCol = pickColumn(headers, COLUMN_ALIASES.emergencyContact);
+  const photoUrlCol = pickColumn(headers, COLUMN_ALIASES.photoUrl);
+  const paymentProofCol = pickColumn(headers, COLUMN_ALIASES.paymentProof);
 
   if (!emailCol || !firstCol || !lastCol) {
     return {
       ok: false,
-      message: "El Excel debe incluir columnas Email/Correo, Nombre y Apellido.",
+      message: "El Excel debe incluir columnas Email, Name y Last Name (o Nombre/Apellido/Correo).",
     };
   }
 
@@ -128,15 +191,33 @@ export function parseParticipantWorkbook(buffer: ArrayBuffer | Buffer): {
     }
     seen.add(key);
 
-    const category = categoryCol ? String(raw[categoryCol] ?? "").trim() || null : null;
+    const category = categoryCol ? cellString(raw[categoryCol]) : null;
+    const gender =
+      (genderCol ? parseGenderCell(raw[genderCol]) : null) ?? inferGenderFromCategory(category);
+    const emergencyPhone = phoneCol ? cellString(raw[phoneCol]) : null;
+    const meta: ParticipantProfileMeta = {
+      bib: bibCol ? cellString(raw[bibCol]) : null,
+      chipId: chipIdCol ? cellString(raw[chipIdCol]) : null,
+      distance: distanceCol ? cellString(raw[distanceCol]) : null,
+      wave: waveCol ? cellString(raw[waveCol]) : null,
+      chipId2: chipId2Col ? cellString(raw[chipId2Col]) : null,
+      teamName: teamNameCol ? cellString(raw[teamNameCol]) : null,
+      bibAlphanumeric: bibAlphaCol ? cellString(raw[bibAlphaCol]) : null,
+      emergencyPhone,
+      emergencyContact: emergencyContactCol ? cellString(raw[emergencyContactCol]) : null,
+      photoUrl: photoUrlCol ? cellString(raw[photoUrlCol]) : null,
+      paymentProof: paymentProofCol ? cellString(raw[paymentProofCol]) : null,
+    };
+
     rows.push({
       email,
       firstName,
       lastName,
       birthDate: birthCol ? parseExcelBirthDate(raw[birthCol]) : null,
-      phone: phoneCol ? String(raw[phoneCol] ?? "").trim() || null : null,
-      gender: inferGenderFromCategory(category),
+      phone: emergencyPhone,
+      gender,
       lastCategory: category,
+      meta,
     });
   }
 
@@ -160,6 +241,12 @@ function cellXml(value: string) {
   return `<Cell><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`;
 }
 
+function genderExport(value: string | null | undefined): string {
+  if (value === "male") return "Male";
+  if (value === "female") return "Female";
+  return "";
+}
+
 export function buildParticipantProfilesExcel(
   rows: Array<{
     firstName: string;
@@ -169,20 +256,34 @@ export function buildParticipantProfilesExcel(
     phone: string | null;
     gender: string | null;
     lastCategory: string | null;
+    meta?: ParticipantProfileMeta | null;
   }>,
 ): { filename: string; body: string } {
-  const headers = ["Nombre", "Apellido", "Fecha de nacimiento", "Telefono", "Email", "Categoria", "Genero"];
-  const dataRows = rows.map((row) => [
-    row.firstName,
-    row.lastName,
-    row.birthDate ?? "",
-    row.phone ?? "",
-    row.email,
-    row.lastCategory ?? "",
-    row.gender === "male" ? "Varonil" : row.gender === "female" ? "Femenil" : "",
-  ]);
+  const headers = [...TEMPOZERO_HEADERS];
+  const dataRows = rows.map((row) => {
+    const meta = row.meta ?? {};
+    return [
+      meta.bib ?? "",
+      meta.chipId ?? "",
+      row.firstName,
+      row.lastName,
+      genderExport(row.gender),
+      meta.distance ?? "",
+      row.email,
+      row.lastCategory ?? "",
+      meta.wave ?? "",
+      meta.chipId2 ?? "",
+      meta.teamName ?? "",
+      meta.bibAlphanumeric ?? "",
+      row.birthDate ?? "",
+      meta.emergencyPhone ?? row.phone ?? "",
+      meta.emergencyContact ?? "",
+      meta.photoUrl ?? "",
+      meta.paymentProof ?? "",
+    ];
+  });
   const sheetRows = [headers, ...dataRows]
-    .map((cells) => `<Row>${cells.map((cell) => cellXml(cell)).join("")}</Row>`)
+    .map((cells) => `<Row>${cells.map((cell) => cellXml(String(cell))).join("")}</Row>`)
     .join("");
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
@@ -192,7 +293,7 @@ export function buildParticipantProfilesExcel(
  xmlns:x="urn:schemas-microsoft-com:office:excel"
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
  xmlns:html="http://www.w3.org/TR/REC-html40">
- <Worksheet ss:Name="Contactos">
+ <Worksheet ss:Name="Tempozero">
   <Table>
 ${sheetRows}
   </Table>
@@ -201,5 +302,5 @@ ${sheetRows}
 `;
 
   const stamp = new Date().toISOString().slice(0, 10);
-  return { filename: `contactos-${stamp}.xls`, body };
+  return { filename: `tempozero-contacts-${stamp}.xls`, body };
 }

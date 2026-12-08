@@ -38,6 +38,7 @@ export async function listAllParticipantProfiles() {
     phone: row.phone,
     gender: parseGenderValue(row.gender),
     lastCategory: row.lastCategory,
+    meta: row.meta ?? {},
   }));
 }
 
@@ -69,6 +70,7 @@ export async function importParticipantProfiles(
         phone: row.phone?.trim() || null,
         gender: row.gender ?? null,
         lastCategory: row.lastCategory?.trim() || null,
+        meta: row.meta ?? {},
         updatedAt: new Date(),
       });
     }
@@ -84,6 +86,7 @@ export async function importParticipantProfiles(
           phone: sql`coalesce(nullif(${participantProfiles.phone}, ''), excluded.phone)`,
           gender: sql`coalesce(nullif(${participantProfiles.gender}, ''), excluded.gender)`,
           lastCategory: sql`coalesce(nullif(${participantProfiles.lastCategory}, ''), excluded.last_category)`,
+          meta: sql`${participantProfiles.meta} || excluded.meta`,
           updatedAt: sql`now()`,
         },
       });
