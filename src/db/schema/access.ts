@@ -28,6 +28,8 @@ export const organizations = pgTable("organization", {
   currency: text("currency").notNull().default("MXN"),
   customDomain: text("custom_domain"),
   description: text("description"),
+  /** active = usable; pending = signup awaiting platform approval */
+  status: text("status").notNull().default("active"),
   advancedRolesEnabled: boolean("advanced_roles_enabled").notNull().default(false),
   /** full = all admin tabs; events_coupons = limited replica */
   navProfile: text("nav_profile").notNull().default("full"),

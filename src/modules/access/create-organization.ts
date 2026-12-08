@@ -46,6 +46,7 @@ export async function createOrganization(input: {
       subdomain: subdomain.subdomain,
       country: "MX",
       currency: "MXN",
+      status: "pending",
     })
     .returning();
   if (!user || !organization) {
@@ -55,7 +56,7 @@ export async function createOrganization(input: {
     userId: user.id,
     organizationId: organization.id,
     role: "owner",
-    status: "active",
+    status: "pending",
   });
   return { ok: true, email };
 }
