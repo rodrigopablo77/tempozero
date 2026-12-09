@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { EventSponsor } from "@/db/schema/events";
-import { MAX_SPONSORS } from "@/modules/events/branding";
+import { MAX_SPONSORS, type EventSponsorDraft } from "@/modules/events/branding-shared";
 
 type DraftSponsor = {
   key: string;
@@ -11,7 +10,7 @@ type DraftSponsor = {
   imageDataUrl: string;
 };
 
-function toDraft(sponsors: EventSponsor[]): DraftSponsor[] {
+function toDraft(sponsors: EventSponsorDraft[]): DraftSponsor[] {
   return sponsors.map((sponsor, index) => ({
     key: `existing-${index}`,
     name: sponsor.name,
@@ -20,7 +19,7 @@ function toDraft(sponsors: EventSponsor[]): DraftSponsor[] {
   }));
 }
 
-export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventSponsor[] }) {
+export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventSponsorDraft[] }) {
   const [rows, setRows] = useState<DraftSponsor[]>(() =>
     initialSponsors.length > 0 ? toDraft(initialSponsors) : [],
   );

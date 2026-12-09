@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { events, type EventBranding, type EventSponsor } from "@/db/schema/events";
+import { MAX_SPONSORS } from "@/modules/events/branding-shared";
 import type { ActionResult } from "@/modules/events/types";
+
+export { MAX_SPONSORS } from "@/modules/events/branding-shared";
 
 export const DEFAULT_EVENT_BRANDING = {
   theme: "tempozero",
@@ -30,8 +33,6 @@ export type ResolvedEventBranding = {
   socialYoutube: string;
   socialTiktok: string;
 };
-
-const MAX_SPONSORS = 36;
 
 export function resolveEventBranding(raw: EventBranding | null | undefined): ResolvedEventBranding {
   const sponsors = Array.isArray(raw?.sponsors)
@@ -133,5 +134,3 @@ export async function saveEventBranding(
   await db.update(events).set({ branding }).where(eq(events.id, eventId));
   return { ok: true };
 }
-
-export { MAX_SPONSORS };
