@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { memberships, organizations, users } from "@/db/schema/access";
 import { appUrl, sendHtmlEmail } from "@/lib/email";
@@ -16,6 +16,11 @@ export type PendingSignup = {
   membershipId: string;
 };
 
+/** Membresía del solicitante en orgs pendientes (incluye roles legacy tras homologación). */
+export function isSignupApplicantRole(role: string): boolean {
+  return role === "organizer" || role === "admin" || role === "owner";
+}
+
 export async function listPendingSignups(): Promise<PendingSignup[]> {
   const db = getDb();
   const rows = await db
@@ -27,16 +32,30 @@ export async function listPendingSignups(): Promise<PendingSignup[]> {
       ownerEmail: users.email,
       ownerName: users.name,
       membershipId: memberships.id,
+      role: memberships.role,
     })
     .from(organizations)
-    .innerJoin(
-      memberships,
-      and(eq(memberships.organizationId, organizations.id), eq(memberships.role, "organizer")),
-    )
+    .innerJoin(memberships, eq(memberships.organizationId, organizations.id))
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(eq(organizations.status, "pending"));
 
-  return rows;
+  const seen = new Set<string>();
+  const pending: PendingSignup[] = [];
+  for (const row of rows) {
+    if (!isSignupApplicantRole(row.role)) continue;
+    if (seen.has(row.organizationId)) continue;
+    seen.add(row.organizationId);
+    pending.push({
+      organizationId: row.organizationId,
+      organizationName: row.organizationName,
+      subdomain: row.subdomain,
+      createdAt: row.createdAt,
+      ownerEmail: row.ownerEmail,
+      ownerName: row.ownerName,
+      membershipId: row.membershipId,
+    });
+  }
+  return pending;
 }
 
 export async function approveSignup(input: {
@@ -57,17 +76,19 @@ export async function approveSignup(input: {
     return { ok: false, message: "No hay una solicitud pendiente para esa organización." };
   }
 
-  const [organizer] = await db
+  const applicants = await db
     .select({
       membershipId: memberships.id,
       userId: users.id,
       email: users.email,
       name: users.name,
+      role: memberships.role,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
-    .where(and(eq(memberships.organizationId, organization.id), eq(memberships.role, "organizer")))
-    .limit(1);
+    .where(eq(memberships.organizationId, organization.id));
+
+  const organizer = applicants.find((row) => isSignupApplicantRole(row.role));
   if (!organizer) {
     return { ok: false, message: "No se encontró el organizador de la solicitud." };
   }
@@ -81,7 +102,7 @@ export async function approveSignup(input: {
     .where(eq(organizations.id, organization.id));
   await db
     .update(memberships)
-    .set({ status: "active" })
+    .set({ status: "active", role: "organizer" })
     .where(eq(memberships.id, organizer.membershipId));
   await db.update(users).set({ passwordHash }).where(eq(users.id, organizer.userId));
 
