@@ -16,7 +16,7 @@ export function EventSponsorsAndFooter({ branding }: { branding: ResolvedEventBr
     <div className="stack">
       {hasSponsors ? (
         <section className="card stack" aria-label="Patrocinadores">
-          <h2>Patrocinadores</h2>
+          <h2>🤝 Patrocinadores</h2>
           <div className="sponsor-grid public-sponsors">
             {branding.sponsors.map((sponsor, index) => {
               const content = (
@@ -41,7 +41,7 @@ export function EventSponsorsAndFooter({ branding }: { branding: ResolvedEventBr
 
       {hasContact || socials.length > 0 ? (
         <section className="card stack" aria-label="Contacto del evento">
-          <h2>Contacto</h2>
+          <h2>📞 Contacto</h2>
           {branding.contactPhone ? <p>Tel: {branding.contactPhone}</p> : null}
           {branding.contactEmail ? (
             <p>

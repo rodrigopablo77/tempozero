@@ -119,21 +119,21 @@ export default async function InscripcionPage({
   if (query.ok) {
     return (
       <div className="stack register-page">
-        <h1>Inscripción recibida</h1>
+        <h1>🎉 Inscripción recibida</h1>
         <p className="lede">
           {query.status === "confirmed"
-            ? "Tu inscripción quedó confirmada."
-            : "Tu inscripción quedó pendiente de pago."}
+            ? "✅ Tu inscripción quedó confirmada."
+            : "💳 Tu inscripción quedó pendiente de pago."}
         </p>
-        {query.bib ? <p>Folio: {query.bib}</p> : null}
+        {query.bib ? <p>🏷️ Folio: {query.bib}</p> : null}
         {query.status === "pending_payment" && query.registrationId ? (
           <Link className="button" href={`/eventos/${eventId}/pago?registrationId=${encodeURIComponent(query.registrationId)}`}>
-            Ir a pagar
+            💳 Ir a pagar
           </Link>
         ) : null}
         {query.registrationId ? (
           <a className="button" href={`/eventos/${eventId}/carta?registrationId=${encodeURIComponent(query.registrationId)}`}>
-            Descargar carta de exoneración (PDF)
+            📄 Descargar carta de exoneración (PDF)
           </a>
         ) : null}
         <Link href={`/eventos/${eventId}`}>Volver al evento</Link>
@@ -152,7 +152,7 @@ export default async function InscripcionPage({
         <p className="hint">
           <Link href={`/eventos/${eventId}`}>{event.name}</Link>
         </p>
-        <h1>Inscripción</h1>
+        <h1>✍️ Inscripción</h1>
         <p className="lede">Completa tus datos, elige competencia y acepta términos y renuncia.</p>
         <LegalIntroLinks />
       </header>
