@@ -4,7 +4,8 @@ import { canManageOrgContent, isOrganizerBlockedSection } from "@/modules/access
 describe("rol organizador", () => {
   it("puede gestionar eventos y cupones", () => {
     expect(canManageOrgContent("organizer")).toBe(true);
-    expect(canManageOrgContent("staff")).toBe(false);
+    expect(canManageOrgContent("admin")).toBe(true);
+    expect(canManageOrgContent(null)).toBe(false);
   });
 
   it("bloquea secciones ajenas y permite organizer/events/coupons", () => {

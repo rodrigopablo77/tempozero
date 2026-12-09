@@ -7,7 +7,7 @@ import { updateOrganizationDetails } from "@/modules/access/create-organization"
 
 export default async function SettingsPage() {
   const session = await auth();
-  if (!session?.organizationId || session.role !== "owner") redirect("/admin");
+  if (!session?.organizationId || session.role !== "admin") redirect("/admin");
   const db = getDb();
   const [organization] = await db.select().from(organizations).where(eq(organizations.id, session.organizationId)).limit(1);
   if (!organization) redirect("/admin");
@@ -15,7 +15,7 @@ export default async function SettingsPage() {
   async function save(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || current.role !== "owner") redirect("/admin");
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
     await updateOrganizationDetails({
       organizationId: current.organizationId,
       name: String(formData.get("name") ?? ""),

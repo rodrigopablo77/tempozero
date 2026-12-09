@@ -13,7 +13,7 @@ export default async function ImportExportPage({
 }) {
   const session = await auth();
   if (!session?.organizationId) redirect("/admin/elegir");
-  if (session.role !== "owner" && session.role !== "admin") {
+  if (session.role !== "admin") {
     redirect("/admin");
   }
 
@@ -23,7 +23,7 @@ export default async function ImportExportPage({
   async function importExcel(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || current.role !== "admin") {
       redirect("/admin");
     }
 

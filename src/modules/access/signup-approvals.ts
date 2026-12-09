@@ -2,7 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { memberships, organizations, users } from "@/db/schema/access";
 import { appUrl, sendHtmlEmail } from "@/lib/email";
-import type { OrgRole } from "@/modules/access/rules";
+import { hashPassword } from "@/modules/access/login";
+import { generateSecurePassword } from "@/modules/access/password-generator";
+import { isPlatformAdminEmail, type OrgRole } from "@/modules/access/rules";
 
 export type PendingSignup = {
   organizationId: string;
@@ -29,7 +31,7 @@ export async function listPendingSignups(): Promise<PendingSignup[]> {
     .from(organizations)
     .innerJoin(
       memberships,
-      and(eq(memberships.organizationId, organizations.id), eq(memberships.role, "owner")),
+      and(eq(memberships.organizationId, organizations.id), eq(memberships.role, "organizer")),
     )
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(eq(organizations.status, "pending"));
@@ -40,9 +42,10 @@ export async function listPendingSignups(): Promise<PendingSignup[]> {
 export async function approveSignup(input: {
   organizationId: string;
   actorRole: OrgRole;
+  actorEmail: string | null | undefined;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
-  if (input.actorRole !== "owner") {
-    return { ok: false, message: "Solo la propietaria puede aprobar solicitudes." };
+  if (input.actorRole !== "admin" || !isPlatformAdminEmail(input.actorEmail)) {
+    return { ok: false, message: "Solo un administrador de plataforma puede aprobar solicitudes." };
   }
   const db = getDb();
   const [organization] = await db
@@ -54,19 +57,23 @@ export async function approveSignup(input: {
     return { ok: false, message: "No hay una solicitud pendiente para esa organización." };
   }
 
-  const [owner] = await db
+  const [organizer] = await db
     .select({
       membershipId: memberships.id,
+      userId: users.id,
       email: users.email,
       name: users.name,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
-    .where(and(eq(memberships.organizationId, organization.id), eq(memberships.role, "owner")))
+    .where(and(eq(memberships.organizationId, organization.id), eq(memberships.role, "organizer")))
     .limit(1);
-  if (!owner) {
-    return { ok: false, message: "No se encontró la propietaria de la solicitud." };
+  if (!organizer) {
+    return { ok: false, message: "No se encontró el organizador de la solicitud." };
   }
+
+  const password = generateSecurePassword();
+  const passwordHash = await hashPassword(password);
 
   await db
     .update(organizations)
@@ -75,17 +82,25 @@ export async function approveSignup(input: {
   await db
     .update(memberships)
     .set({ status: "active" })
-    .where(eq(memberships.id, owner.membershipId));
+    .where(eq(memberships.id, organizer.membershipId));
+  await db.update(users).set({ passwordHash }).where(eq(users.id, organizer.userId));
 
+  const loginUrl = appUrl("/login");
   await sendHtmlEmail({
-    to: owner.email,
-    subject: "Tu organización fue aprobada",
+    to: organizer.email,
+    subject: "Tu organización fue aprobada — credenciales de acceso",
     text: [
-      `Hola ${owner.name}.`,
+      `Hola ${organizer.name}.`,
       "",
       `La organización "${organization.name}" ya está activa.`,
-      "Entra con tu correo y contraseña:",
-      appUrl("/login"),
+      "Estas son tus credenciales de acceso:",
+      "",
+      `Correo: ${organizer.email}`,
+      `Contraseña: ${password}`,
+      "",
+      `Entra aquí: ${loginUrl}`,
+      "",
+      "Te recomendamos cambiar la contraseña desde Perfil después de iniciar sesión.",
     ].join("\n"),
   });
 

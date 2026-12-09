@@ -19,7 +19,7 @@ export default async function ContactsPage({
   if (!session?.organizationId) redirect("/admin/elegir");
   const params = await searchParams;
   const eventId = params.event && params.event !== "all" ? params.event : "all";
-  const canEdit = session.role === "owner" || session.role === "admin";
+  const canEdit = session.role === "admin";
   const [contacts, events] = await Promise.all([
     listOrganizationContacts(session.organizationId, { q: params.q, eventId }),
     listOrganizationEvents(session.organizationId),
@@ -28,7 +28,7 @@ export default async function ContactsPage({
   async function updateContact(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || current.role !== "admin") {
       redirect("/admin");
     }
     const contactId = String(formData.get("contactId") ?? "");
@@ -53,7 +53,7 @@ export default async function ContactsPage({
   async function deleteContacts(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
+    if (!current?.organizationId || current.role !== "admin") {
       redirect("/admin");
     }
     const ids = formData.getAll("contactIds").map(String);

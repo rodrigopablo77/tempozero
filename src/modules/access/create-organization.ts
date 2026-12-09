@@ -1,8 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { memberships, organizations, users } from "@/db/schema/access";
-import { hashPassword } from "@/modules/access/login";
-import { validateNewPassword } from "@/modules/access/rules";
 import { validateSubdomain } from "@/modules/access/subdomain";
 import { normalizeEmail } from "@/modules/access/tokens";
 
@@ -11,16 +9,12 @@ export async function createOrganization(input: {
   subdomain: string;
   name: string;
   email: string;
-  password: string;
-  confirmation: string;
 }): Promise<{ ok: true; email: string } | { ok: false; message: string }> {
   const subdomain = validateSubdomain(input.subdomain);
   if (!subdomain.ok) return subdomain;
   if (!input.organizationName.trim() || !input.name.trim()) {
     return { ok: false, message: "El nombre de la organización y el tuyo son obligatorios." };
   }
-  const password = validateNewPassword(input.password, input.confirmation);
-  if (!password.ok) return password;
 
   const db = getDb();
   const email = normalizeEmail(input.email);
@@ -37,8 +31,7 @@ export async function createOrganization(input: {
     return { ok: false, message: "Ese correo ya tiene cuenta. Entra o restablece la contraseña." };
   }
 
-  const passwordHash = await hashPassword(input.password);
-  const [user] = await db.insert(users).values({ email, name: input.name.trim(), passwordHash }).returning();
+  const [user] = await db.insert(users).values({ email, name: input.name.trim(), passwordHash: null }).returning();
   const [organization] = await db
     .insert(organizations)
     .values({
@@ -55,7 +48,7 @@ export async function createOrganization(input: {
   await db.insert(memberships).values({
     userId: user.id,
     organizationId: organization.id,
-    role: "owner",
+    role: "organizer",
     status: "pending",
   });
   return { ok: true, email };

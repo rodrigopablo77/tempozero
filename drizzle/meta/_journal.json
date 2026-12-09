@@ -92,6 +92,13 @@
       "when": 1750000012000,
       "tag": "0012_venue_maps_url",
       "breakpoints": false
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1750000013000,
+      "tag": "0013_homologate_roles",
+      "breakpoints": false
     }
   ]
 }

@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 
 export default async function MeasurementPage() {
   const session = await auth();
-  if (session?.role !== "owner") redirect("/admin");
+  if (session?.role !== "admin") redirect("/admin");
   return (
     <section className="card stack">
       <div>

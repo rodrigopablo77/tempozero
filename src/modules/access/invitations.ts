@@ -12,7 +12,7 @@ import {
 } from "@/db/schema/access";
 import { appUrl, sendAccessEmail } from "@/lib/email";
 import { hashPassword } from "@/modules/access/login";
-import { canRemoveOwner, canSaveStaff, type EventLevel, type OrgRole, type StaffMode, validateNewPassword } from "@/modules/access/rules";
+import { canRemoveAdmin, type OrgRole, validateNewPassword } from "@/modules/access/rules";
 import { expiresIn24Hours, hashSecret, newSecret, normalizeEmail } from "@/modules/access/tokens";
 
 export async function listTeam(organizationId: string) {
@@ -44,18 +44,12 @@ export async function inviteMember(input: {
   role: OrgRole;
   actorRole: OrgRole;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
-  const canInviteAsOwner = input.actorRole === "owner";
-  const canInviteOrganizerAsAdmin = input.actorRole === "admin" && input.role === "organizer";
-  if (!canInviteAsOwner && !canInviteOrganizerAsAdmin) {
+  if (input.actorRole !== "admin" || input.role !== "organizer") {
     return { ok: false, message: "No tienes permiso para invitar a este rol." };
   }
   const db = getDb();
   const [organization] = await db.select().from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
   if (!organization) return { ok: false, message: "No encontramos la organización." };
-  if (input.role !== "organizer") {
-    const staff = canSaveStaff(organization.advancedRolesEnabled, input.role);
-    if (!staff.ok) return staff;
-  }
 
   const email = normalizeEmail(input.email);
   const [existing] = await db
@@ -88,7 +82,7 @@ export async function inviteMember(input: {
 }
 
 export async function revokeInvitation(input: { organizationId: string; invitationId: string; actorRole: OrgRole }) {
-  if (input.actorRole !== "owner") return { ok: false as const, message: "Solo la propietaria administra al equipo." };
+  if (input.actorRole !== "admin") return { ok: false as const, message: "Solo un administrador administra al equipo." };
   const db = getDb();
   await db
     .update(invitations)
@@ -102,7 +96,7 @@ export async function revokeInvitation(input: { organizationId: string; invitati
 }
 
 export async function removeMember(input: { organizationId: string; membershipId: string; actorRole: OrgRole }) {
-  if (input.actorRole !== "owner") return { ok: false as const, message: "Solo la propietaria administra al equipo." };
+  if (input.actorRole !== "admin") return { ok: false as const, message: "Solo un administrador administra al equipo." };
   const db = getDb();
   const [target] = await db
     .select()
@@ -110,13 +104,13 @@ export async function removeMember(input: { organizationId: string; membershipId
     .where(and(eq(memberships.id, input.membershipId), eq(memberships.organizationId, input.organizationId)))
     .limit(1);
   if (!target) return { ok: false as const, message: "No encontramos a esa persona." };
-  if (target.role === "owner") {
-    const owners = await db
+  if (target.role === "admin") {
+    const admins = await db
       .select({ id: memberships.id })
       .from(memberships)
-      .where(and(eq(memberships.organizationId, input.organizationId), eq(memberships.role, "owner"), eq(memberships.status, "active")));
-    if (!canRemoveOwner(owners.length)) {
-      return { ok: false as const, message: "La organización debe conservar una propietaria." };
+      .where(and(eq(memberships.organizationId, input.organizationId), eq(memberships.role, "admin"), eq(memberships.status, "active")));
+    if (!canRemoveAdmin(admins.length)) {
+      return { ok: false as const, message: "La organización debe conservar un administrador." };
     }
   }
   await db.delete(sessions).where(eq(sessions.membershipId, target.id));
@@ -197,42 +191,3 @@ export async function acceptInvite(input: {
   return { ok: true, email };
 }
 
-export async function saveStaffAssignment(input: {
-  organizationId: string;
-  membershipId: string;
-  actorRole: OrgRole;
-  mode: StaffMode;
-  eventId?: string;
-  level?: EventLevel;
-}): Promise<{ ok: true } | { ok: false; message: string }> {
-  if (input.actorRole !== "owner") return { ok: false, message: "Solo la propietaria administra al equipo." };
-  const db = getDb();
-  const [organization] = await db.select().from(organizations).where(eq(organizations.id, input.organizationId)).limit(1);
-  const allowed = canSaveStaff(Boolean(organization?.advancedRolesEnabled), "staff");
-  if (!allowed.ok) return allowed;
-  const [membership] = await db
-    .select()
-    .from(memberships)
-    .where(and(eq(memberships.id, input.membershipId), eq(memberships.organizationId, input.organizationId), eq(memberships.role, "staff")))
-    .limit(1);
-  if (!membership) return { ok: false, message: "Esa persona no es staff de esta organización." };
-  await db
-    .insert(staffAssignments)
-    .values({ membershipId: membership.id, mode: input.mode })
-    .onConflictDoUpdate({ target: staffAssignments.membershipId, set: { mode: input.mode } });
-  if (input.eventId && input.level && (input.mode === "specific" || input.mode === "all_except")) {
-    await db
-      .insert(eventPermissions)
-      .values({
-        membershipId: membership.id,
-        eventId: input.eventId,
-        level: input.level,
-        excluded: input.mode === "all_except",
-      })
-      .onConflictDoUpdate({
-        target: [eventPermissions.membershipId, eventPermissions.eventId],
-        set: { level: input.level, excluded: input.mode === "all_except" },
-      });
-  }
-  return { ok: true };
-}

@@ -19,7 +19,7 @@ const ACCOUNTS = [
     email: "paco.camarillo@gmail.com",
     name: "Paco Camarillo",
     password: "clave-segura-paco",
-    role: "owner" as const,
+    role: "admin" as const,
   },
   {
     email: "rodrigo.pablo77@gmail.com",

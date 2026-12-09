@@ -1,1 +1,1 @@
-export { canSaveStaff } from "@/modules/access/rules";
+export { canManageOrgContent } from "@/modules/access/rules";
