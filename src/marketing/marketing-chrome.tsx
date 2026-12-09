@@ -24,9 +24,11 @@ export async function MarketingChrome({ children }: { children: React.ReactNode 
 
   return (
     <div className={`${display.variable} ${body.variable} antialiased marketing-root`}>
-      <Script id="lambdascore-prefs" strategy="beforeInteractive">
-        {preferenceBootScript}
-      </Script>
+      <Script
+        id="lambdascore-prefs"
+        strategy="beforeInteractive"
+        dangerouslySetInnerHTML={{ __html: preferenceBootScript }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

@@ -41,13 +41,14 @@ export function PreferencesProvider({
   const [theme, setThemeState] = useState<Theme>("light");
 
   useEffect(() => {
-    const storedLocale = localStorage.getItem(LOCALE_KEY);
+    const storage = typeof window !== "undefined" ? window.localStorage : null;
+    const storedLocale = storage?.getItem(LOCALE_KEY) ?? null;
     const nextLocale = isLocale(storedLocale) ? storedLocale : "es";
     setLocaleState(nextLocale);
     document.documentElement.dataset.locale = nextLocale;
     document.documentElement.lang = localeTag(nextLocale);
 
-    const storedTheme = localStorage.getItem(THEME_KEY);
+    const storedTheme = storage?.getItem(THEME_KEY) ?? null;
     const domTheme = document.documentElement.dataset.theme;
     const nextTheme = isTheme(storedTheme)
       ? storedTheme
@@ -61,14 +62,18 @@ export function PreferencesProvider({
   const value = useMemo<Preferences>(() => {
     function setLocale(next: Locale) {
       setLocaleState(next);
-      localStorage.setItem(LOCALE_KEY, next);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(LOCALE_KEY, next);
+      }
       document.documentElement.dataset.locale = next;
       document.documentElement.lang = localeTag(next);
     }
 
     function setTheme(next: Theme) {
       setThemeState(next);
-      localStorage.setItem(THEME_KEY, next);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(THEME_KEY, next);
+      }
       document.documentElement.dataset.theme = next;
     }
 

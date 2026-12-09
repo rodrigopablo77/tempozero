@@ -960,4 +960,5 @@ export function localeTag(locale: Locale) {
 export const LOCALE_KEY = "lambdascore-locale";
 export const THEME_KEY = "lambdascore-theme";
 
-export const preferenceBootScript = `(function(){try{var l=localStorage.getItem("${LOCALE_KEY}");if(l!=="en"&&l!=="pt")l="es";var lang=l==="en"?"en":l==="pt"?"pt-BR":"es-MX";document.documentElement.dataset.locale=l;document.documentElement.lang=lang;var t=localStorage.getItem("${THEME_KEY}");if(t!=="dark"&&t!=="light")t="light";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.locale="es";document.documentElement.dataset.theme="light";}})();`;
+/** Inline boot only for browsers — never touch Node's experimental localStorage global. */
+export const preferenceBootScript = `(function(){try{if(typeof window==="undefined"||!window.localStorage){document.documentElement.dataset.locale="es";document.documentElement.dataset.theme="light";return;}var l=window.localStorage.getItem("${LOCALE_KEY}");if(l!=="en"&&l!=="pt")l="es";var lang=l==="en"?"en":l==="pt"?"pt-BR":"es-MX";document.documentElement.dataset.locale=l;document.documentElement.lang=lang;var t=window.localStorage.getItem("${THEME_KEY}");if(t!=="dark"&&t!=="light")t="light";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.locale="es";document.documentElement.dataset.theme="light";}})();`;
