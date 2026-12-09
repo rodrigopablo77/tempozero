@@ -85,8 +85,12 @@ export async function saveEventBranding(
     return { ok: false, message: "No se encontró el evento." };
   }
 
+  const sponsorCountRaw = Number(formData.get("sponsorCount") ?? MAX_SPONSORS);
+  const sponsorCount = Number.isFinite(sponsorCountRaw)
+    ? Math.min(Math.max(Math.trunc(sponsorCountRaw), 0), MAX_SPONSORS)
+    : MAX_SPONSORS;
   const sponsors: EventSponsor[] = [];
-  for (let i = 0; i < MAX_SPONSORS; i += 1) {
+  for (let i = 0; i < sponsorCount; i += 1) {
     const file = formData.get(`sponsorImage_${i}`);
     let imageDataUrl = String(formData.get(`sponsorImageExisting_${i}`) ?? "").trim();
     if (file instanceof File && file.size > 0) {
