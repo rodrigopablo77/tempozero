@@ -49,6 +49,7 @@ export default async function EventsPage({
     const result = await createEvent(current.organizationId, {
       name: String(formData.get("name") ?? ""),
       venue: String(formData.get("venue") ?? ""),
+      venueMapsUrl: String(formData.get("venueMapsUrl") ?? ""),
       eventDate: new Date(String(formData.get("eventDate") ?? "")),
       description: String(formData.get("description") ?? ""),
       isFree: formData.get("isFree") === "on",
@@ -85,8 +86,17 @@ export default async function EventsPage({
               <input name="eventDate" type="datetime-local" required />
             </label>
             <label>
-              Lugar
+              ¿Dónde?
               <input name="venue" required placeholder="Parque central" />
+            </label>
+            <label>
+              Inserta link a google maps
+              <input
+                name="venueMapsUrl"
+                type="url"
+                placeholder="https://maps.google.com/..."
+                inputMode="url"
+              />
             </label>
             <label>
               Descripción

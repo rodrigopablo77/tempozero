@@ -14,6 +14,7 @@ export type EventWritable = {
   name: string;
   eventDate: Date;
   venue: string;
+  venueMapsUrl?: string | null;
   description?: string;
   noticeHtml?: string | null;
   registrationDeadline?: Date | null;
@@ -26,14 +27,30 @@ export type EventWritable = {
   imageKey?: string | null;
 };
 
+function normalizeMapsUrl(raw: string | null | undefined): string | null {
+  const value = String(raw ?? "").trim();
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export async function createEvent(
   organizationId: string,
   input: EventWritable,
 ): Promise<ActionResult<{ eventId: string }>> {
   const name = input.name.trim();
   const venue = input.venue.trim();
+  const venueMapsUrl = normalizeMapsUrl(input.venueMapsUrl);
   if (!name) return { ok: false, message: "El evento necesita un nombre." };
   if (!venue) return { ok: false, message: "El evento necesita un lugar." };
+  if (input.venueMapsUrl?.trim() && !venueMapsUrl) {
+    return { ok: false, message: "El link a Google Maps no es válido." };
+  }
   if (Number.isNaN(input.eventDate.getTime())) {
     return { ok: false, message: "La fecha del evento no es válida." };
   }
@@ -45,6 +62,7 @@ export async function createEvent(
       organizationId,
       name,
       venue,
+      venueMapsUrl,
       eventDate: input.eventDate,
       description: input.description?.trim() ?? "",
       noticeHtml: input.noticeHtml ?? null,
@@ -77,8 +95,12 @@ export async function updateEvent(
 
   const name = input.name.trim();
   const venue = input.venue.trim();
+  const venueMapsUrl = normalizeMapsUrl(input.venueMapsUrl);
   if (!name) return { ok: false, message: "El evento necesita un nombre." };
   if (!venue) return { ok: false, message: "El evento necesita un lugar." };
+  if (input.venueMapsUrl?.trim() && !venueMapsUrl) {
+    return { ok: false, message: "El link a Google Maps no es válido." };
+  }
   if (Number.isNaN(input.eventDate.getTime())) {
     return { ok: false, message: "La fecha del evento no es válida." };
   }
@@ -88,6 +110,7 @@ export async function updateEvent(
     .set({
       name,
       venue,
+      venueMapsUrl,
       eventDate: input.eventDate,
       description: input.description?.trim() ?? "",
       noticeHtml: input.noticeHtml ?? null,

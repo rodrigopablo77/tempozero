@@ -61,6 +61,7 @@ export default async function EventEditPage({
     const result = await updateEvent(id, current.organizationId, {
       name: String(formData.get("name") ?? ""),
       venue: String(formData.get("venue") ?? ""),
+      venueMapsUrl: String(formData.get("venueMapsUrl") ?? ""),
       eventDate: new Date(String(formData.get("eventDate") ?? "")),
       description: String(formData.get("description") ?? ""),
       noticeHtml: currentEvent.noticeHtml,
@@ -236,8 +237,19 @@ export default async function EventEditPage({
             />
           </label>
           <label>
-            Lugar
+            ¿Dónde?
             <input name="venue" defaultValue={event.venue} required disabled={!canEdit} />
+          </label>
+          <label>
+            Inserta link a google maps
+            <input
+              name="venueMapsUrl"
+              type="url"
+              defaultValue={event.venueMapsUrl ?? ""}
+              placeholder="https://maps.google.com/..."
+              inputMode="url"
+              disabled={!canEdit}
+            />
           </label>
           <label>
             Imagen del evento

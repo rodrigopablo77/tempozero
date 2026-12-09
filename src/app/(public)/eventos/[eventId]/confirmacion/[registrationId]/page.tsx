@@ -58,7 +58,7 @@ export default async function RegistrationConfirmationPage({
             <span>{data.eventDate}</span>
           </li>
           <li>
-            <span>Lugar</span>
+            <span>¿Dónde?</span>
             <span>{data.venue}</span>
           </li>
         </ul>
