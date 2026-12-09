@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { AuthBrand } from "@/app/auth-brand";
 import { AuthNav } from "@/app/auth-nav";
-import { PasswordField } from "@/app/password-field";
 import { createOrganization } from "@/modules/access/create-organization";
 
 export default async function SignupPage({
@@ -18,8 +17,6 @@ export default async function SignupPage({
       subdomain: String(formData.get("subdomain") ?? ""),
       name: String(formData.get("name") ?? ""),
       email: String(formData.get("email") ?? ""),
-      password: String(formData.get("password") ?? ""),
-      confirmation: String(formData.get("confirmation") ?? ""),
     });
     if (!result.ok) {
       redirect(`/signup?error=${encodeURIComponent(result.message)}`);
@@ -35,7 +32,7 @@ export default async function SignupPage({
           <h1>Solicitud recibida</h1>
           <p className="lede">
             Registramos tu organización. Un administrador debe aprobarla antes de que puedas entrar al panel. Te
-            avisaremos por correo cuando el acceso esté listo.
+            avisaremos por correo con tus credenciales de acceso cuando esté listo.
           </p>
           <AuthNav links={[{ href: "/login", label: "Ir a iniciar sesión" }]} />
         </main>
@@ -49,7 +46,8 @@ export default async function SignupPage({
         <AuthBrand />
         <h1 id="signup-heading">Crear organización</h1>
         <p className="lede">
-          Envía tu solicitud. Tras la aprobación del administrador recibirás el acceso por correo.
+          Envía tu solicitud. Tras la aprobación del administrador recibirás el acceso y una contraseña segura por
+          correo.
         </p>
         {params.error ? <p className="error">{params.error}</p> : null}
         <form action={signup} className="stack" aria-labelledby="signup-heading">
@@ -69,13 +67,6 @@ export default async function SignupPage({
             Correo
             <input id="signup-email" name="email" type="email" required autoComplete="email" />
           </label>
-          <PasswordField name="password" label="Contraseña" autoComplete="new-password" minLength={8} />
-          <PasswordField
-            name="confirmation"
-            label="Confirmar contraseña"
-            autoComplete="new-password"
-            minLength={8}
-          />
           <button className="full" type="submit">
             Enviar solicitud
           </button>
