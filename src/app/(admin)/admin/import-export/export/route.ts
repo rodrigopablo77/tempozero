@@ -7,7 +7,7 @@ export async function GET() {
   if (!session?.organizationId) {
     return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   }
-  if (session.role !== "owner" && session.role !== "admin") {
+  if (session.role !== "admin") {
     return NextResponse.json({ message: "No autorizado." }, { status: 403 });
   }
 

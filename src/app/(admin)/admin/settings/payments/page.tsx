@@ -13,7 +13,7 @@ export default async function PaymentsSettingsPage({
   searchParams: Promise<{ error?: string; connected?: string }>;
 }) {
   const session = await auth();
-  if (session?.role !== "owner" || !session.organizationId) redirect("/admin");
+  if (session?.role !== "admin" || !session.organizationId) redirect("/admin");
   const query = await searchParams;
   const accounts = await listOrgPaymentAccounts(session.organizationId);
   const mp = accounts.find((account) => account.provider === "mercadopago");
@@ -22,7 +22,7 @@ export default async function PaymentsSettingsPage({
   async function connectMp() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || current.role !== "owner") redirect("/admin");
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
     try {
       const { url } = await beginMercadoPagoConnect(current.organizationId);
       redirect(url);
@@ -36,7 +36,7 @@ export default async function PaymentsSettingsPage({
   async function disconnectMp() {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || current.role !== "owner") redirect("/admin");
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
     await disconnectMercadoPago(current.organizationId);
     redirect("/admin/settings/payments");
   }

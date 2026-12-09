@@ -12,10 +12,7 @@ export async function GET(
   if (!session?.organizationId) {
     return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   }
-  if (
-    !canManageOrgContent(session.role) &&
-    session.role !== "staff"
-  ) {
+  if (!canManageOrgContent(session.role)) {
     return NextResponse.json({ message: "No autorizado." }, { status: 403 });
   }
 

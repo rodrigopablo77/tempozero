@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { listTeam } from "@/modules/access/invitations";
+import { isPlatformAdminEmail } from "@/modules/access/rules";
 import { approveSignup, listPendingSignups } from "@/modules/access/signup-approvals";
 import { PageIntro } from "../listing";
 
@@ -10,24 +11,26 @@ export default async function AdministracionPage({
   searchParams: Promise<{ error?: string; saved?: string; approved?: string }>;
 }) {
   const session = await auth();
-  if (!session?.organizationId || (session.role !== "owner" && session.role !== "admin")) {
+  if (!session?.organizationId || session.role !== "admin") {
     redirect("/admin");
   }
+  const canApprove = isPlatformAdminEmail(session.user?.email);
   const params = await searchParams;
   const organizationId = session.organizationId;
   const [team, pendingSignups] = await Promise.all([
     listTeam(organizationId),
-    session.role === "owner" ? listPendingSignups() : Promise.resolve([]),
+    canApprove ? listPendingSignups() : Promise.resolve([]),
   ]);
   const organizers = team.filter((member) => member.role === "organizer");
 
   async function approve(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || current.role !== "owner") redirect("/admin");
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
     const result = await approveSignup({
       organizationId: String(formData.get("organizationId") ?? ""),
-      actorRole: "owner",
+      actorRole: "admin",
+      actorEmail: current.user?.email,
     });
     if (!result.ok) {
       redirect(`/admin/administracion?error=${encodeURIComponent(result.message)}`);
@@ -44,16 +47,16 @@ export default async function AdministracionPage({
       {params.error ? <p className="error">{params.error}</p> : null}
       {params.saved ? <p className="notice">Cambios guardados.</p> : null}
       {params.approved ? (
-        <p className="notice">Organización aprobada. Se envió el correo de acceso a la propietaria.</p>
+        <p className="notice">Organización aprobada. Se envió el correo con las credenciales de acceso.</p>
       ) : null}
 
       <section className="card stack">
         <h2>Aprobaciones pendientes</h2>
         <p className="lede">
-          Solicitudes de signup públicas. Al aprobar se activa el acceso y se avisa por correo.
+          Solicitudes de signup públicas. Al aprobar se genera una contraseña segura y se envía por correo.
         </p>
-        {session.role !== "owner" ? (
-          <p className="hint">Solo la propietaria puede aprobar solicitudes de registro.</p>
+        {!canApprove ? (
+          <p className="hint">Solo los administradores de plataforma pueden aprobar solicitudes de registro.</p>
         ) : pendingSignups.length === 0 ? (
           <p className="empty">No hay solicitudes pendientes.</p>
         ) : (
@@ -63,7 +66,7 @@ export default async function AdministracionPage({
                 <tr>
                   <th scope="col">Organización</th>
                   <th scope="col">Subdominio</th>
-                  <th scope="col">Propietaria</th>
+                  <th scope="col">Organizador</th>
                   <th scope="col">Fecha</th>
                   <th scope="col">Acciones</th>
                 </tr>

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { INVALID_CREDENTIALS } from "@/modules/access/login";
-import { allowsEventAction, canRemoveOwner, canSaveStaff, isStaffBlockedSection, staffSeesEvent, validateNewPassword } from "@/modules/access/rules";
-import { ROLE_COLUMNS, ROLES_MATRIX } from "@/modules/access/roles-matrix";
+import {
+  canRemoveAdmin,
+  isPlatformAdminEmail,
+  validateNewPassword,
+} from "@/modules/access/rules";
 import { belongsToOrganization, validateSubdomain } from "@/modules/access/subdomain";
 import { tokenUsable } from "@/modules/access/tokens";
 
@@ -27,15 +30,15 @@ describe("aislamiento y acceso", () => {
     expect(validateNewPassword("12345678", "12345678").ok).toBe(true);
   });
 
-  it("no guarda staff sin la función de roles avanzados", () => {
-    expect(canSaveStaff(false, "staff").ok).toBe(false);
-    expect(canSaveStaff(true, "staff").ok).toBe(true);
-    expect(canSaveStaff(false, "admin").ok).toBe(true);
+  it("impide borrar al último administrador", () => {
+    expect(canRemoveAdmin(1)).toBe(false);
+    expect(canRemoveAdmin(2)).toBe(true);
   });
 
-  it("impide borrar a la última propietaria", () => {
-    expect(canRemoveOwner(1)).toBe(false);
-    expect(canRemoveOwner(2)).toBe(true);
+  it("solo permite admins de plataforma conocidos", () => {
+    expect(isPlatformAdminEmail("paco.camarillo@gmail.com")).toBe(true);
+    expect(isPlatformAdminEmail("rodrigo.pablo77@gmail.com")).toBe(true);
+    expect(isPlatformAdminEmail("otro@example.com")).toBe(false);
   });
 
   it("un enlace usado o vencido no sirve", () => {
@@ -44,25 +47,5 @@ describe("aislamiento y acceso", () => {
     expect(tokenUsable({ usedAt: null, expiresAt: future })).toBe(true);
     expect(tokenUsable({ usedAt: new Date(), expiresAt: future })).toBe(false);
     expect(tokenUsable({ usedAt: null, expiresAt: past })).toBe(false);
-  });
-
-  it("el staff de solo lectura no abre facturación ni opera un evento ajeno", () => {
-    expect(isStaffBlockedSection("/admin/billing")).toBe(true);
-    expect(isStaffBlockedSection("/admin/contacts")).toBe(true);
-    expect(isStaffBlockedSection("/admin/coupons")).toBe(true);
-    expect(isStaffBlockedSection("/admin/settings/team")).toBe(true);
-    expect(isStaffBlockedSection("/admin/events")).toBe(false);
-    expect(staffSeesEvent({ mode: "specific", eventId: "otro", assignedEventIds: ["mio"], excludedEventIds: [] })).toBe(false);
-    expect(staffSeesEvent({ mode: "all", eventId: "futuro", assignedEventIds: [], excludedEventIds: [] })).toBe(true);
-    expect(allowsEventAction("viewer", "operate")).toBe(false);
-    expect(allowsEventAction("viewer", "view")).toBe(true);
-  });
-
-  it("la tabla de roles cubre propietaria y staff", () => {
-    expect(ROLE_COLUMNS).toContain("Propietaria");
-    expect(ROLE_COLUMNS).toContain("Staff solo lectura");
-    const team = ROLES_MATRIX.find((item) => item.access.startsWith("Invitar"));
-    expect(team?.cells.Propietaria).toBe("Sí");
-    expect(team?.cells.Administrador).toBe("No");
   });
 });

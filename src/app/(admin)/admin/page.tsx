@@ -9,8 +9,8 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const included = [
-  { href: "/admin/settings/measurement", label: "Medición de visitas y conversiones", ownerOnly: true },
-  { href: "/admin/settings#dominio", label: "Dominio propio", ownerOnly: true },
+  { href: "/admin/settings/measurement", label: "Medición de visitas y conversiones" },
+  { href: "/admin/settings#dominio", label: "Dominio propio" },
   { href: "/admin/analytics", label: "Analítica" },
   { href: "/admin/communications", label: "Comunicaciones" },
   { href: "/admin/events", label: "Cronometraje" },
@@ -22,7 +22,6 @@ const extras = [
   ["Cargo por participante", "Se suma en el formulario de inscripción."],
   ["Eventos privados", "La inscripción pide un código de acceso."],
   ["Lotes de cupones", "Varios códigos con las mismas condiciones, para copiar o exportar."],
-  ["Roles de staff", "Accesos distintos en cada evento."],
 ];
 
 export default async function AdminHomePage() {
@@ -31,14 +30,16 @@ export default async function AdminHomePage() {
   const role = session?.role;
   const actions =
     role === "organizer"
-      ? [{ href: "/admin/organizer/events", label: "Eventos Organizador" }]
-      : [{ href: "/admin/events", label: "Crear evento" }];
-  if (role === "owner") actions.push({ href: "/admin/settings", label: "Configuración" });
-  if (role === "owner" || role === "admin") {
-    actions.push({ href: "/admin/administracion", label: "Administración" });
-  }
-  if (role === "admin") actions.push({ href: "/admin/coupons", label: "Cupones Admin" });
-  if (role === "organizer") actions.push({ href: "/admin/organizer/coupons", label: "Cupones Organizador" });
+      ? [
+          { href: "/admin/organizer/events", label: "Eventos Organizador" },
+          { href: "/admin/organizer/coupons", label: "Cupones Organizador" },
+        ]
+      : [
+          { href: "/admin/events", label: "Crear evento" },
+          { href: "/admin/settings", label: "Configuración" },
+          { href: "/admin/administracion", label: "Administración" },
+          { href: "/admin/coupons", label: "Cupones Admin" },
+        ];
   const recentEvents = session?.organizationId
     ? (await listOrganizationEvents(session.organizationId)).slice(0, 5)
     : [];
@@ -53,7 +54,7 @@ export default async function AdminHomePage() {
         <section className="card">
           <div className="card-head">
             <h2>Eventos recientes</h2>
-            <Link href="/admin/events">Ver todos</Link>
+            <Link href={role === "organizer" ? "/admin/organizer/events" : "/admin/events"}>Ver todos</Link>
           </div>
           {recentEvents.length === 0 ? (
             <p className="empty">No hay eventos recientes. El primero lleva nombre, fecha, lugar y al menos una competencia.</p>
@@ -84,19 +85,17 @@ export default async function AdminHomePage() {
               ))}
             </div>
           </section>
-          {role === "owner" || role === "admin" ? (
+          {role === "admin" ? (
             <section className="card">
               <h2>Funciones avanzadas</h2>
               <h3>Al habilitarlas</h3>
               <ul className="feature-list">
-                {included
-                  .filter((item) => !item.ownerOnly || role === "owner")
-                  .map((item) => (
-                    <li key={item.label}>
-                      <Link href={item.href}>{item.label}</Link>
-                      <span className="badge">De pago</span>
-                    </li>
-                  ))}
+                {included.map((item) => (
+                  <li key={item.label}>
+                    <Link href={item.href}>{item.label}</Link>
+                    <span className="badge">De pago</span>
+                  </li>
+                ))}
               </ul>
               <h3>Adicionales</h3>
               <p className="hint">Se suman a las anteriores. Siguen apagadas.</p>

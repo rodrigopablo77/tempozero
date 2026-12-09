@@ -3,17 +3,15 @@ import { expect, test } from "@playwright/test";
 test.describe("acceso", () => {
   test.skip(!process.env.DATABASE_URL, "Requiere DATABASE_URL y la migración aplicada");
 
-  test("crea una organización y muestra su nombre", async ({ page }) => {
+  test("crea una solicitud de organización sin contraseña", async ({ page }) => {
     const subdomain = `org${Date.now()}`;
     await page.goto("/signup");
     await page.getByLabel("Nombre de la organización").fill("Organización prueba");
     await page.getByLabel("Subdominio").fill(subdomain);
     await page.getByLabel("Tu nombre").fill("Ana Pérez");
     await page.getByLabel("Correo").fill(`${subdomain}@example.com`);
-    await page.getByLabel("Contraseña", { exact: true }).fill("clave-segura");
-    await page.getByLabel("Confirmar contraseña").fill("clave-segura");
-    await page.getByRole("button", { name: "Crear" }).click();
-    await expect(page.getByRole("heading", { name: "Organización prueba" })).toBeVisible();
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
+    await expect(page.getByRole("heading", { name: "Solicitud recibida" })).toBeVisible();
   });
 
   test("la contraseña incorrecta usa un solo mensaje", async ({ page }) => {
@@ -48,8 +46,8 @@ test.describe("acceso", () => {
     await expect(page.getByText("al menos 8 caracteres")).toBeVisible();
   });
 
-  test("el staff sin la función no se guarda", async ({ page }) => {
+  test("configuración de usuarios lista el equipo", async ({ page }) => {
     await page.goto("/admin/settings/team");
-    await expect(page.getByRole("heading", { name: "Roles, permisos y accesos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Usuarios" })).toBeVisible();
   });
 });

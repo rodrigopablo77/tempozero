@@ -68,7 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.membershipId = row.membershipId ?? undefined;
       session.organizationId = row.organizationId ?? undefined;
       session.organizationName = row.organizationName ?? undefined;
-      session.role = (row.role as "owner" | "admin" | "staff" | "organizer" | null) ?? undefined;
+      session.role = (row.role as "admin" | "organizer" | null) ?? undefined;
       return session;
     },
   },

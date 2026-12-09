@@ -1,1 +1,1 @@
-export { isStaffBlockedSection, staffSeesEvent, allowsEventAction } from "@/modules/access/rules";
+export { isOrganizerBlockedSection } from "@/modules/access/rules";
