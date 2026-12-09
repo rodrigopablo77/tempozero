@@ -10,27 +10,33 @@ export function IncludedItemsField({ initialValue }: { initialValue?: string | n
   return (
     <fieldset className="stack">
       <legend>Artículos incluidos</legend>
-      <p className="hint">Marca jersey o playera para ofrecer tallas concretas en la inscripción.</p>
+      <p className="hint">
+        Elige extras y tallas con combos compactos. Marca jersey o playera para ofrecer tallas en la
+        inscripción.
+      </p>
 
-      <div className="stack">
-        {EXTRA_OPTIONS.map((name) => (
-          <label key={name} className="switch-row">
-            <input
-              type="checkbox"
-              name="includedExtra"
-              value={name}
-              defaultChecked={selectedExtras.has(name)}
-            />
-            {name}
-          </label>
-        ))}
-      </div>
+      <label>
+        Extras
+        <select
+          className="combo-select"
+          name="includedExtra"
+          multiple
+          defaultValue={EXTRA_OPTIONS.filter((name) => selectedExtras.has(name))}
+          aria-label="Artículos extras incluidos"
+        >
+          {EXTRA_OPTIONS.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {APPAREL_CATALOG.map((item) => {
         const selectedSizes = apparelByCode.get(item.code);
         const checked = Boolean(selectedSizes);
         return (
-          <div key={item.code} className="apparel-block">
+          <div key={item.code} className="apparel-block stack">
             <label className="switch-row">
               <input
                 className="apparel-toggle"
@@ -43,20 +49,26 @@ export function IncludedItemsField({ initialValue }: { initialValue?: string | n
                 <span className="hint">({item.code})</span>
               </span>
             </label>
-            <div className="size-grid" role="group" aria-label={`Tallas ${item.label}`}>
-              <p className="hint">Tallas disponibles</p>
-              {item.sizes.map((size) => (
-                <label key={size} className="switch-row">
-                  <input
-                    type="checkbox"
-                    name={`apparel_size_${item.code}`}
-                    value={size}
-                    defaultChecked={selectedSizes?.has(size) ?? true}
-                  />
-                  {size}
-                </label>
-              ))}
-            </div>
+            <label>
+              Tallas disponibles ({item.label})
+              <select
+                className="combo-select"
+                name={`apparel_size_${item.code}`}
+                multiple
+                defaultValue={
+                  selectedSizes
+                    ? item.sizes.filter((size) => selectedSizes.has(size))
+                    : [...item.sizes]
+                }
+                aria-label={`Tallas ${item.label}`}
+              >
+                {item.sizes.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         );
       })}

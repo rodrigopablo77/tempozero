@@ -4,7 +4,7 @@ import { useState } from "react";
 
 type CompetitionOption = { id: string; name: string };
 
-/** Checkbox "Competencia específica" + multi-select de competencias del evento. */
+/** Toggle + compact multi-select combo for competition scope. */
 export function CompetitionScopeField({
   competitions,
   selectedIds = [],
@@ -27,24 +27,26 @@ export function CompetitionScopeField({
         Competencia específica
       </label>
       {specific ? (
-        <fieldset className="stack">
-          <legend className="hint">Aplica a estas competencias</legend>
+        <label>
+          Aplica a estas competencias
           {competitions.length === 0 ? (
             <p className="hint">Todavía no hay competencias en este evento.</p>
           ) : (
-            competitions.map((competition) => (
-              <label key={competition.id} className="switch-row">
-                <input
-                  type="checkbox"
-                  name={name}
-                  value={competition.id}
-                  defaultChecked={selectedIds.includes(competition.id)}
-                />
-                {competition.name}
-              </label>
-            ))
+            <select
+              className="combo-select"
+              name={name}
+              multiple
+              defaultValue={selectedIds}
+              aria-label="Competencias aplicables"
+            >
+              {competitions.map((competition) => (
+                <option key={competition.id} value={competition.id}>
+                  {competition.name}
+                </option>
+              ))}
+            </select>
           )}
-        </fieldset>
+        </label>
       ) : null}
     </div>
   );

@@ -38,6 +38,8 @@ export const events = pgTable("event", {
   name: text("name").notNull(),
   eventDate: timestamp("event_date", { withTimezone: true }).notNull(),
   venue: text("venue").notNull(),
+  /** Optional Google Maps URL for the venue. */
+  venueMapsUrl: text("venue_maps_url"),
   description: text("description").notNull().default(""),
   noticeHtml: text("notice_html"),
   paymentHtml: text("payment_html"),

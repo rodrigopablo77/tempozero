@@ -6,22 +6,18 @@ import {
   listChildOrganizations,
 } from "@/modules/access/replica-orgs";
 import { listPendingInvitations } from "@/modules/access/invitations";
-import { approveSignup, listPendingSignups } from "@/modules/access/signup-approvals";
 import { EmptyTable, PageIntro } from "../listing";
 
 export default async function AdminPanelPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string; approved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const session = await auth();
   if (!session?.organizationId) redirect("/admin/elegir");
   if (session.role !== "owner") redirect("/admin");
   const query = await searchParams;
-  const [children, pendingSignups] = await Promise.all([
-    listChildOrganizations(session.organizationId),
-    listPendingSignups(),
-  ]);
+  const children = await listChildOrganizations(session.organizationId);
 
   async function createOrg(formData: FormData) {
     "use server";
@@ -54,18 +50,6 @@ export default async function AdminPanelPage({
     redirect("/admin/panel?saved=1");
   }
 
-  async function approve(formData: FormData) {
-    "use server";
-    const current = await auth();
-    if (!current?.organizationId || current.role !== "owner") redirect("/admin");
-    const result = await approveSignup({
-      organizationId: String(formData.get("organizationId") ?? ""),
-      actorRole: "owner",
-    });
-    if (!result.ok) redirect(`/admin/panel?error=${encodeURIComponent(result.message)}`);
-    redirect("/admin/panel?approved=1");
-  }
-
   const pendingByChild = await Promise.all(
     children.map(async (child) => ({
       childId: child.id,
@@ -82,50 +66,6 @@ export default async function AdminPanelPage({
       />
       {query.error ? <p className="error">{query.error}</p> : null}
       {query.saved ? <p className="notice">Cambios guardados. Revisa el correo de invitación.</p> : null}
-      {query.approved ? (
-        <p className="notice">Organización aprobada. Se envió el correo de acceso a la propietaria.</p>
-      ) : null}
-
-      <section className="card stack">
-        <h2>Solicitudes de registro</h2>
-        <p className="lede">Aprobaciones de signup públicas. Al aprobar se activa el acceso y se avisa por correo.</p>
-        {pendingSignups.length === 0 ? (
-          <p className="empty">No hay solicitudes pendientes.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Organización</th>
-                  <th scope="col">Subdominio</th>
-                  <th scope="col">Propietaria</th>
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingSignups.map((row) => (
-                  <tr key={row.organizationId}>
-                    <td>{row.organizationName}</td>
-                    <td>{row.subdomain}</td>
-                    <td>
-                      {row.ownerName}
-                      <div className="hint">{row.ownerEmail}</div>
-                    </td>
-                    <td>{row.createdAt.toLocaleString("es-MX")}</td>
-                    <td>
-                      <form action={approve}>
-                        <input type="hidden" name="organizationId" value={row.organizationId} />
-                        <button type="submit">Aprobar y enviar acceso</button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
 
       <section className="card stack">
         <h2>Nueva organización réplica</h2>

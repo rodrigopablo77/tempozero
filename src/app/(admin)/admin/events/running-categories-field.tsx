@@ -15,8 +15,8 @@ export function RunningCategoriesField({
     <fieldset className="stack">
       <legend>Categorías Running</legend>
       <p className="hint">
-        Marca las del catálogo o escribe categorías nuevas, una por línea. Las nuevas también
-        aparecen en la inscripción. La edad se valida el día del evento.
+        Usa el combo para elegir del catálogo (Ctrl/Cmd o toque prolongado en móvil para varias).
+        También puedes escribir categorías nuevas, una por línea. La edad se valida el día del evento.
       </p>
       {RUNNING_CATEGORY_GROUPS.map((group) => {
         const selected = new Set(selections[group.key] ?? []);
@@ -24,22 +24,24 @@ export function RunningCategoriesField({
         return (
           <div key={group.key} className="stack">
             <h3>{group.label}</h3>
-            <div className="size-grid mtb-grid" role="group" aria-label={group.label}>
-              {RUNNING_CATEGORY_NAMES.map((name) => (
-                <label key={name} className="switch-row">
-                  <input
-                    type="checkbox"
-                    name={`running_${group.key}`}
-                    value={name}
-                    defaultChecked={selected.has(name)}
-                  />
-                  <span>
-                    {name}
-                    <span className="detail"> · {RUNNING_CATEGORY_AGE_HINTS[name]}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
+            <label>
+              Catálogo {group.label}
+              <select
+                className="combo-select"
+                name={`running_${group.key}`}
+                multiple
+                defaultValue={[...selected].filter((name) =>
+                  RUNNING_CATEGORY_NAMES.includes(name as never),
+                )}
+                aria-label={`Categorías Running ${group.label}`}
+              >
+                {RUNNING_CATEGORY_NAMES.map((name) => (
+                  <option key={name} value={name}>
+                    {name} · {RUNNING_CATEGORY_AGE_HINTS[name]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Otras categorías {group.label}
               <textarea

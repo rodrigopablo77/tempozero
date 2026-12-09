@@ -1,17 +1,13 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import {
-  inviteMember,
-  listPendingInvitations,
-  listTeam,
-  revokeInvitation,
-} from "@/modules/access/invitations";
+import { listTeam } from "@/modules/access/invitations";
+import { approveSignup, listPendingSignups } from "@/modules/access/signup-approvals";
 import { PageIntro } from "../listing";
 
 export default async function AdministracionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; approved?: string }>;
 }) {
   const session = await auth();
   if (!session?.organizationId || (session.role !== "owner" && session.role !== "admin")) {
@@ -19,63 +15,81 @@ export default async function AdministracionPage({
   }
   const params = await searchParams;
   const organizationId = session.organizationId;
-  const [team, pending] = await Promise.all([
+  const [team, pendingSignups] = await Promise.all([
     listTeam(organizationId),
-    listPendingInvitations(organizationId),
+    session.role === "owner" ? listPendingSignups() : Promise.resolve([]),
   ]);
   const organizers = team.filter((member) => member.role === "organizer");
-  const pendingOrganizers = pending.filter((row) => row.role === "organizer");
 
-  async function inviteOrganizer(formData: FormData) {
+  async function approve(formData: FormData) {
     "use server";
     const current = await auth();
-    if (!current?.organizationId || (current.role !== "owner" && current.role !== "admin")) {
-      redirect("/admin");
-    }
-    const result = await inviteMember({
-      organizationId: current.organizationId,
-      email: String(formData.get("email") ?? ""),
-      role: "organizer",
-      actorRole: current.role,
+    if (!current?.organizationId || current.role !== "owner") redirect("/admin");
+    const result = await approveSignup({
+      organizationId: String(formData.get("organizationId") ?? ""),
+      actorRole: "owner",
     });
     if (!result.ok) {
       redirect(`/admin/administracion?error=${encodeURIComponent(result.message)}`);
     }
-    redirect("/admin/administracion?saved=1");
-  }
-
-  async function revoke(formData: FormData) {
-    "use server";
-    const current = await auth();
-    if (!current?.organizationId || current.role !== "owner") {
-      redirect("/admin/administracion?error=" + encodeURIComponent("Solo la propietaria puede revocar."));
-    }
-    await revokeInvitation({
-      organizationId: current.organizationId,
-      invitationId: String(formData.get("invitationId") ?? ""),
-      actorRole: "owner",
-    });
-    redirect("/admin/administracion?saved=1");
+    redirect("/admin/administracion?approved=1");
   }
 
   return (
     <div className="stack">
       <PageIntro
         title="Administración"
-        lede="Invita organizadores por correo. Solo tendrán acceso a Eventos Organizador y Cupones Organizador."
+        lede="Revisa organizadores activos y aprueba solicitudes de registro pendientes."
       />
       {params.error ? <p className="error">{params.error}</p> : null}
       {params.saved ? <p className="notice">Cambios guardados.</p> : null}
+      {params.approved ? (
+        <p className="notice">Organización aprobada. Se envió el correo de acceso a la propietaria.</p>
+      ) : null}
 
       <section className="card stack">
-        <h2>Invitar organizador</h2>
-        <form action={inviteOrganizer} className="stack">
-          <label>
-            Correo
-            <input name="email" type="email" required autoComplete="email" placeholder="organizador@ejemplo.com" />
-          </label>
-          <button type="submit">Enviar invitación</button>
-        </form>
+        <h2>Aprobaciones pendientes</h2>
+        <p className="lede">
+          Solicitudes de signup públicas. Al aprobar se activa el acceso y se avisa por correo.
+        </p>
+        {session.role !== "owner" ? (
+          <p className="hint">Solo la propietaria puede aprobar solicitudes de registro.</p>
+        ) : pendingSignups.length === 0 ? (
+          <p className="empty">No hay solicitudes pendientes.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Organización</th>
+                  <th scope="col">Subdominio</th>
+                  <th scope="col">Propietaria</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingSignups.map((row) => (
+                  <tr key={row.organizationId}>
+                    <td>{row.organizationName}</td>
+                    <td>{row.subdomain}</td>
+                    <td>
+                      {row.ownerName}
+                      <div className="hint">{row.ownerEmail}</div>
+                    </td>
+                    <td>{row.createdAt.toLocaleString("es-MX")}</td>
+                    <td>
+                      <form action={approve}>
+                        <input type="hidden" name="organizationId" value={row.organizationId} />
+                        <button type="submit">Aprobar y enviar acceso</button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="card stack">
@@ -98,45 +112,6 @@ export default async function AdministracionPage({
                     <td>{member.name}</td>
                     <td>{member.email}</td>
                     <td>{member.status}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="card stack">
-        <h2>Invitaciones pendientes</h2>
-        {pendingOrganizers.length === 0 ? (
-          <p className="empty">No hay invitaciones de organizador pendientes.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Correo</th>
-                  <th scope="col">Expira</th>
-                  <th scope="col">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pendingOrganizers.map((invitation) => (
-                  <tr key={invitation.id}>
-                    <td>{invitation.email}</td>
-                    <td>{invitation.expiresAt.toLocaleString("es-MX")}</td>
-                    <td>
-                      {session.role === "owner" ? (
-                        <form action={revoke}>
-                          <input type="hidden" name="invitationId" value={invitation.id} />
-                          <button type="submit" className="ghost">
-                            Revocar
-                          </button>
-                        </form>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
                   </tr>
                 ))}
               </tbody>

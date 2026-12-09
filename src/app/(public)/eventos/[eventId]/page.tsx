@@ -32,27 +32,37 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
         </header>
         <section className="card">
           <p>
-            <strong>Fecha:</strong>{" "}
+            <strong>📅 Fecha:</strong>{" "}
             {event.eventDate.toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}
           </p>
           <p>
-            <strong>Lugar:</strong> {event.venue}
+            <strong>📍 ¿Dónde?:</strong> {event.venue}
+            {event.venueMapsUrl ? (
+              <>
+                {" · "}
+                <a href={event.venueMapsUrl} target="_blank" rel="noreferrer">
+                  Ver en Google Maps
+                </a>
+              </>
+            ) : null}
           </p>
           {event.registrationDeadline ? (
             <p>
-              <strong>Cierre de inscripción:</strong>{" "}
-              {event.registrationDeadline.toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}
+              <strong>⏳ Cierre de inscripción:</strong>{" "}
+              {event.registrationDeadline.toLocaleString("es-MX", {
+                timeZone: "America/Mexico_City",
+              })}
             </p>
           ) : null}
           <p className="hint">
             {open
-              ? "La inscripción está abierta."
-              : "La ficha sigue visible, pero la inscripción está cerrada."}
+              ? "✅ La inscripción está abierta."
+              : "🔒 La ficha sigue visible, pero la inscripción está cerrada."}
           </p>
         </section>
 
         <section className="card">
-          <h2>Competencias</h2>
+          <h2>🏁 Competencias</h2>
           {comps.length === 0 ? (
             <p className="empty">Sin competencias publicadas.</p>
           ) : (
@@ -91,7 +101,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
         {open ? (
           <p>
             <Link className="button event-primary-button" href={`/eventos/${eventId}/inscripcion`}>
-              Ir a inscripción
+              ✍️ Ir a inscripción
             </Link>
           </p>
         ) : null}

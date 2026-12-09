@@ -4,12 +4,12 @@ import { auth } from "@/lib/auth";
 import { canManageOrgContent } from "@/modules/access/rules";
 import {
   DEFAULT_EVENT_BRANDING,
-  MAX_SPONSORS,
   resolveEventBranding,
   saveEventBranding,
 } from "@/modules/events/branding";
 import { getOwnedEvent } from "@/modules/events/crud";
 import { EventNav } from "../../event-nav";
+import { SponsorListEditor } from "../../sponsor-list-editor";
 
 export default async function PersonalizarEventoPage({
   params,
@@ -26,7 +26,6 @@ export default async function PersonalizarEventoPage({
   if (!event) redirect("/admin/events");
   const canEdit = canManageOrgContent(session.role);
   const branding = resolveEventBranding(event.branding);
-  const slots = Array.from({ length: MAX_SPONSORS }, (_, index) => branding.sponsors[index] ?? null);
 
   async function save(formData: FormData) {
     "use server";
@@ -86,32 +85,8 @@ export default async function PersonalizarEventoPage({
           </section>
 
           <section className="card stack">
-            <h2>Sección B — Parrilla de patrocinadores (6×6)</h2>
-            <p className="hint">Solo se muestran las casillas con imagen. Máximo 36.</p>
-            <div className="sponsor-grid">
-              {slots.map((sponsor, index) => (
-                <div key={index} className="stack card" style={{ padding: 12 }}>
-                  <p className="hint">Slot {index + 1}</p>
-                  {sponsor?.imageDataUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={sponsor.imageDataUrl} alt="" style={{ maxWidth: "100%", maxHeight: 72 }} />
-                  ) : null}
-                  <input type="hidden" name={`sponsorImageExisting_${index}`} value={sponsor?.imageDataUrl ?? ""} />
-                  <label>
-                    Imagen
-                    <input name={`sponsorImage_${index}`} type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
-                  </label>
-                  <label>
-                    Nombre
-                    <input name={`sponsorName_${index}`} defaultValue={sponsor?.name ?? ""} />
-                  </label>
-                  <label>
-                    URL
-                    <input name={`sponsorUrl_${index}`} type="url" defaultValue={sponsor?.url ?? ""} placeholder="https://" />
-                  </label>
-                </div>
-              ))}
-            </div>
+            <h2>Sección B — Patrocinadores</h2>
+            <SponsorListEditor initialSponsors={branding.sponsors} />
           </section>
 
           <section className="card stack">
