@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, ilike, lte, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { competitions, events, registrations } from "@/db/schema/events";
+import { sanitizeDescriptionHtml } from "@/modules/events/description-html";
 import type { ActionResult, BibScope, EventStatus } from "@/modules/events/types";
 
 export type EventListFilters = {
@@ -64,7 +65,7 @@ export async function createEvent(
       venue,
       venueMapsUrl,
       eventDate: input.eventDate,
-      description: input.description?.trim() ?? "",
+      description: sanitizeDescriptionHtml(input.description ?? ""),
       noticeHtml: input.noticeHtml ?? null,
       registrationDeadline: input.registrationDeadline ?? null,
       isFree: Boolean(input.isFree),
@@ -112,7 +113,7 @@ export async function updateEvent(
       venue,
       venueMapsUrl,
       eventDate: input.eventDate,
-      description: input.description?.trim() ?? "",
+      description: sanitizeDescriptionHtml(input.description ?? ""),
       noticeHtml: input.noticeHtml ?? null,
       registrationDeadline: input.registrationDeadline ?? null,
       isFree: Boolean(input.isFree),
