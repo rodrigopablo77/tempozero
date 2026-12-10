@@ -4,6 +4,7 @@ import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding
 import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { eventBannerPath } from "@/modules/events/event-image";
+import { descriptionHtmlForDisplay } from "@/modules/events/description-html";
 import { EventSponsorsAndFooter } from "../event-branding-blocks";
 
 export default async function PublicEventPage({ params }: { params: Promise<{ eventId: string }> }) {
@@ -28,7 +29,14 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
       <div className="stack auth-card">
         <header>
           <h1>{event.name}</h1>
-          <p className="lede">{event.description || "Evento publicado."}</p>
+          {event.description?.trim() ? (
+            <div
+              className="lede rich-content"
+              dangerouslySetInnerHTML={{ __html: descriptionHtmlForDisplay(event.description) }}
+            />
+          ) : (
+            <p className="lede">Evento publicado.</p>
+          )}
         </header>
         <section className="card">
           <p>

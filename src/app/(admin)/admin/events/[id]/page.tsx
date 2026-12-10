@@ -15,6 +15,7 @@ import {
 import { DangerSubmitButton } from "../danger-submit-button";
 import { EventNav } from "../event-nav";
 import { EventPageMenu } from "../event-page-menu";
+import { RichHtmlEditor } from "../rich-html-editor";
 
 function toLocalInput(value: Date | null | undefined) {
   if (!value) return "";
@@ -275,10 +276,13 @@ export default async function EventEditPage({
               alt={event.name}
             />
           ) : null}
-          <label>
-            Descripción
-            <textarea name="description" defaultValue={event.description} disabled={!canEdit} />
-          </label>
+          <RichHtmlEditor
+            name="description"
+            label="Descripción"
+            defaultValue={event.description}
+            disabled={!canEdit}
+            tall
+          />
           <label>
             Fin de inscripción
             <input

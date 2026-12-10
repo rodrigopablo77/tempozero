@@ -1319,6 +1319,25 @@ button:disabled,
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: #fff;
+  overflow: auto;
+  resize: vertical;
+}
+
+.rich-editor--tall {
+  min-height: 28rem;
+  max-height: 48rem;
+}
+
+.rich-content :is(h2, h3) {
+  margin: 0.5rem 0 0.35rem;
+}
+
+.rich-content :is(p, ul, ol) {
+  margin: 0.4rem 0;
+}
+
+.rich-content li {
+  margin: 0.15rem 0;
 }
 
 .news-grid {

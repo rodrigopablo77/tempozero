@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { canManageOrgContent } from "@/modules/access/rules";
 import { createEvent, listOrganizationEvents } from "@/modules/events/crud";
 import { EmptyTable, PageIntro } from "../listing";
+import { RichHtmlEditor } from "./rich-html-editor";
 
 function statusLabel(status: string) {
   if (status === "published") return "Publicado";
@@ -98,10 +99,11 @@ export default async function EventsPage({
                 inputMode="url"
               />
             </label>
-            <label>
-              Descripción
-              <textarea name="description" placeholder="Breve descripción" />
-            </label>
+            <RichHtmlEditor
+              name="description"
+              label="Descripción"
+              tall
+            />
             <label className="switch-row">
               <input name="isFree" type="checkbox" />
               Evento gratuito (confirma sin pago)
