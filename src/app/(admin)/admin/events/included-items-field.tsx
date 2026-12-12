@@ -1,10 +1,14 @@
-﻿import { APPAREL_CATALOG, parseIncludedItems } from "@/modules/events/included-items";
-
-const EXTRA_OPTIONS = ["Medalla", "Chip", "Bolsa del corredor"] as const;
+﻿import {
+  APPAREL_CATALOG,
+  EXTRA_OPTIONS,
+  customIncludedExtras,
+  parseIncludedItems,
+} from "@/modules/events/included-items";
 
 export function IncludedItemsField({ initialValue }: { initialValue?: string | null }) {
   const initial = parseIncludedItems(initialValue);
   const selectedExtras = new Set(initial.extras);
+  const customExtras = customIncludedExtras(initial.extras);
   const apparelByCode = new Map(initial.apparel.map((item) => [item.code, new Set(item.sizes)]));
 
   return (
@@ -25,6 +29,16 @@ export function IncludedItemsField({ initialValue }: { initialValue?: string | n
           </label>
         ))}
       </div>
+
+      <label>
+        Más artículos incluidos
+        <textarea
+          name="includedExtraCustom"
+          rows={3}
+          defaultValue={customExtras.join("\n")}
+          placeholder="Un artículo por línea"
+        />
+      </label>
 
       {APPAREL_CATALOG.map((item) => {
         const selectedSizes = apparelByCode.get(item.code);
