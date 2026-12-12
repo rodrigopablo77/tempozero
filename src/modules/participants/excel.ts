@@ -7,7 +7,7 @@ import {
 import type { ParticipantGender } from "@/modules/events/types";
 import type { ParticipantProfileInput } from "@/modules/participants/profile";
 
-/** Layout Tempozero (Import / Export). */
+/** Layout Tempozero unificado (Import / Export + participantes). Columnas A–T. */
 export const TEMPOZERO_HEADERS = [
   "Bib",
   "Chip ID",
@@ -26,6 +26,9 @@ export const TEMPOZERO_HEADERS = [
   "Info 3",
   "Info 4",
   "Info 5",
+  "PLAYERAS · Unisex (LAMBDA_01)",
+  "PLAYERAS · Dama (LAMBDA_02)",
+  "JERSEY MTB · MTB (LAMBDA_03)",
 ] as const;
 
 const COLUMN_ALIASES = {
@@ -280,6 +283,9 @@ export function buildParticipantProfilesExcel(
       meta.emergencyContact ?? "",
       meta.photoUrl ?? "",
       meta.paymentProof ?? "",
+      "",
+      "",
+      "",
     ];
   });
   const sheetRows = [headers, ...dataRows]
