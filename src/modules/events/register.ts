@@ -8,6 +8,7 @@ import { registrationIsOpen } from "@/modules/events/crud";
 import { GENDER_ANSWER_KEY, parseGender } from "@/modules/events/category-eligibility";
 import { sendRegistrationConfirmationEmail } from "@/modules/events/confirmation-email";
 import { fieldsForCompetition, listFormFields, validateCustomAnswers } from "@/modules/events/form";
+import { APPAREL_ANSWER_KEY } from "@/modules/events/included-items";
 import type { ActionResult, DocumentType, ParticipantGender, ParticipantInput } from "@/modules/events/types";
 import { waiverDataFromRegistration } from "@/modules/events/waiver-data";
 import { validateRegistrationPhotoKey } from "@/lib/r2";
@@ -103,6 +104,10 @@ export async function registerParticipant(
     ...answersCheck.answers,
     [GENDER_ANSWER_KEY]: participant.gender,
   };
+  const apparelAnswer = participant.answers?.[APPAREL_ANSWER_KEY];
+  if (apparelAnswer && typeof apparelAnswer === "object") {
+    answersWithGender[APPAREL_ANSWER_KEY] = apparelAnswer;
+  }
 
   try {
     const created = await db.transaction(async (tx) => {
