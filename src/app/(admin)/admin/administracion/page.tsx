@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { listTeam } from "@/modules/access/invitations";
+import {
+  listActiveOrganizers,
+  removeOrganizerAccess,
+  setOrganizerAccess,
+} from "@/modules/access/organizers-admin";
 import { isPlatformAdminEmail } from "@/modules/access/rules";
 import { approveSignup, listPendingSignups } from "@/modules/access/signup-approvals";
 import { PageIntro } from "../listing";
@@ -14,14 +18,12 @@ export default async function AdministracionPage({
   if (!session?.organizationId || session.role !== "admin") {
     redirect("/admin");
   }
-  const canApprove = isPlatformAdminEmail(session.user?.email);
+  const canManage = isPlatformAdminEmail(session.user?.email);
   const params = await searchParams;
-  const organizationId = session.organizationId;
-  const [team, pendingSignups] = await Promise.all([
-    listTeam(organizationId),
-    canApprove ? listPendingSignups() : Promise.resolve([]),
+  const [organizers, pendingSignups] = await Promise.all([
+    canManage ? listActiveOrganizers() : Promise.resolve([]),
+    canManage ? listPendingSignups() : Promise.resolve([]),
   ]);
-  const organizers = team.filter((member) => member.role === "organizer");
 
   async function approve(formData: FormData) {
     "use server";
@@ -36,6 +38,50 @@ export default async function AdministracionPage({
       redirect(`/admin/administracion?error=${encodeURIComponent(result.message)}`);
     }
     redirect("/admin/administracion?approved=1");
+  }
+
+  async function restrict(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
+    const result = await setOrganizerAccess({
+      membershipId: String(formData.get("membershipId") ?? ""),
+      actorEmail: current.user?.email,
+      status: "suspended",
+    });
+    if (!result.ok) {
+      redirect(`/admin/administracion?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect("/admin/administracion?saved=1");
+  }
+
+  async function reactivate(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
+    const result = await setOrganizerAccess({
+      membershipId: String(formData.get("membershipId") ?? ""),
+      actorEmail: current.user?.email,
+      status: "active",
+    });
+    if (!result.ok) {
+      redirect(`/admin/administracion?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect("/admin/administracion?saved=1");
+  }
+
+  async function remove(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || current.role !== "admin") redirect("/admin");
+    const result = await removeOrganizerAccess({
+      membershipId: String(formData.get("membershipId") ?? ""),
+      actorEmail: current.user?.email,
+    });
+    if (!result.ok) {
+      redirect(`/admin/administracion?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect("/admin/administracion?saved=1");
   }
 
   return (
@@ -55,7 +101,7 @@ export default async function AdministracionPage({
         <p className="lede">
           Solicitudes de signup públicas. Al aprobar se genera una contraseña segura y se envía por correo.
         </p>
-        {!canApprove ? (
+        {!canManage ? (
           <p className="hint">Solo los administradores de plataforma pueden aprobar solicitudes de registro.</p>
         ) : pendingSignups.length === 0 ? (
           <p className="empty">No hay solicitudes pendientes.</p>
@@ -97,24 +143,56 @@ export default async function AdministracionPage({
 
       <section className="card stack">
         <h2>Organizadores activos</h2>
-        {organizers.length === 0 ? (
-          <p className="empty">Todavía no hay organizadores en el equipo.</p>
+        <p className="lede">Organizadores de organizaciones autorizadas. Puedes restringir o eliminar su acceso.</p>
+        {!canManage ? (
+          <p className="hint">Solo los administradores de plataforma pueden gestionar organizadores.</p>
+        ) : organizers.length === 0 ? (
+          <p className="empty">Todavía no hay organizadores autorizados.</p>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
+                  <th scope="col">Organización</th>
                   <th scope="col">Nombre</th>
                   <th scope="col">Correo</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {organizers.map((member) => (
                   <tr key={member.membershipId}>
+                    <td>
+                      {member.organizationName}
+                      <div className="hint">{member.subdomain}</div>
+                    </td>
                     <td>{member.name}</td>
                     <td>{member.email}</td>
-                    <td>{member.status}</td>
+                    <td>{member.status === "active" ? "Activo" : member.status === "suspended" ? "Restringido" : member.status}</td>
+                    <td>
+                      <div className="stack" style={{ gap: "0.35rem" }}>
+                        {member.status === "active" ? (
+                          <form action={restrict}>
+                            <input type="hidden" name="membershipId" value={member.membershipId} />
+                            <button type="submit" className="ghost">
+                              Restringir
+                            </button>
+                          </form>
+                        ) : (
+                          <form action={reactivate}>
+                            <input type="hidden" name="membershipId" value={member.membershipId} />
+                            <button type="submit" className="ghost">
+                              Reactivar
+                            </button>
+                          </form>
+                        )}
+                        <form action={remove}>
+                          <input type="hidden" name="membershipId" value={member.membershipId} />
+                          <button type="submit">Eliminar</button>
+                        </form>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
