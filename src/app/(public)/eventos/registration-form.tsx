@@ -18,6 +18,12 @@ type CompetitionOption = {
   mode?: "individual" | "team";
 };
 
+type ApparelOption = {
+  code: string;
+  label: string;
+  sizes: string[];
+};
+
 type FormFieldOption = {
   id: string;
   label: string;
@@ -55,6 +61,7 @@ export function RegistrationForm({
   paymentFields = [],
   paymentHtml = null,
   addOns,
+  apparelItems = [],
   action,
 }: {
   eventId: string;
@@ -65,6 +72,7 @@ export function RegistrationForm({
   paymentFields?: FormFieldOption[];
   paymentHtml?: string | null;
   addOns: AddOnOption[];
+  apparelItems?: ApparelOption[];
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const eventDate = useMemo(() => new Date(eventDateIso), [eventDateIso]);
@@ -557,6 +565,26 @@ export function RegistrationForm({
             )}
           </label>
         ))}
+
+        {apparelItems.length > 0 ? (
+          <fieldset className="full stack">
+            <legend>Artículos incluidos · tallas</legend>
+            <p className="hint">Elige una talla por artículo. La selección es obligatoria.</p>
+            {apparelItems.map((item) => (
+              <div key={item.code} className="stack">
+                <p className="hint">{item.label}</p>
+                <div className="size-grid mtb-grid" role="radiogroup" aria-label={item.label}>
+                  {item.sizes.map((size) => (
+                    <label key={size} className="switch-row">
+                      <input type="radio" name={`apparel_${item.code}`} value={size} required />
+                      {size}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </fieldset>
+        ) : null}
 
         <label className="full">
           Queremos conocerte (opcional)

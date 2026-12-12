@@ -106,6 +106,37 @@ export async function getRegistrationPhotoSignedUrl(
   return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
 }
 
+export async function getRegistrationAttachmentSignedUrl(
+  key: string,
+  expiresInSeconds = 60 * 60 * 24 * 7,
+): Promise<string | null> {
+  if (!r2Configured() || !validateRegistrationAttachmentKey(key)) return null;
+  const client = getR2Client();
+  const command = new GetObjectCommand({
+    Bucket: requiredEnv("R2_BUCKET"),
+    Key: key,
+  });
+  return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+}
+
+/** URL pública permanente si hay R2_PUBLIC_BASE_URL; si no, URL firmada temporal. */
+export async function resolveRegistrationFileUrl(key: string | null | undefined): Promise<string> {
+  const value = String(key ?? "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  const publicBase = process.env.R2_PUBLIC_BASE_URL?.replace(/\/$/, "");
+  if (publicBase && (validateRegistrationPhotoKey(value) || validateRegistrationAttachmentKey(value))) {
+    return `${publicBase}/${value}`;
+  }
+  if (validateRegistrationPhotoKey(value)) {
+    return (await getRegistrationPhotoSignedUrl(value)) ?? value;
+  }
+  if (validateRegistrationAttachmentKey(value)) {
+    return (await getRegistrationAttachmentSignedUrl(value)) ?? value;
+  }
+  return value;
+}
+
 export async function getRegistrationPhotoBytes(
   key: string,
 ): Promise<{ bytes: Buffer; contentType: string; filename: string } | null> {

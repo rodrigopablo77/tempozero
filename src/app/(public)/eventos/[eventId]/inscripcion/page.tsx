@@ -6,6 +6,14 @@ import { listCompetitionsWithAvailability } from "@/modules/events/competitions"
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
 import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
+import {
+  APPAREL_ANSWER_KEY,
+  apparelSelectionsFromFormData,
+  catalogItem,
+  formatApparelLabel,
+  parseIncludedItems,
+  validateApparelSelections,
+} from "@/modules/events/included-items";
 import { registerParticipant } from "@/modules/events/register";
 import type { ParticipantGender } from "@/modules/events/types";
 import { RegistrationForm } from "../../registration-form";
@@ -62,6 +70,17 @@ export default async function InscripcionPage({
     full: competition.full,
     mode: competition.mode as "individual" | "team",
   }));
+  const apparelItems = parseIncludedItems(selected?.includedItems).apparel.flatMap((item) => {
+    const catalog = catalogItem(item.code);
+    if (!catalog || item.sizes.length === 0) return [];
+    return [
+      {
+        code: item.code,
+        label: formatApparelLabel(catalog),
+        sizes: item.sizes,
+      },
+    ];
+  });
 
   async function submit(formData: FormData) {
     "use server";
@@ -69,6 +88,25 @@ export default async function InscripcionPage({
     const answers: Record<string, unknown> = {};
     for (const [key, value] of formData.entries()) {
       if (key.startsWith("field_")) answers[key.slice(6)] = String(value);
+    }
+
+    const currentComps = await listCompetitionsWithAvailability(eventId);
+    const competition = currentComps.find((row) => row.id === competitionId);
+    if (!competition) {
+      redirect(`/eventos/${eventId}/inscripcion?error=${encodeURIComponent("No se encontró la competencia.")}`);
+    }
+    const included = parseIncludedItems(competition.includedItems);
+    const apparelCheck = validateApparelSelections(
+      included,
+      apparelSelectionsFromFormData(formData, included),
+    );
+    if (!apparelCheck.ok) {
+      redirect(
+        `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(apparelCheck.message)}`,
+      );
+    }
+    if (Object.keys(apparelCheck.apparel).length > 0) {
+      answers[APPAREL_ANSWER_KEY] = apparelCheck.apparel;
     }
 
     const currentAddOns = visibleAddOnsForCompetition(await listAddOns(eventId), competitionId);
@@ -217,6 +255,7 @@ export default async function InscripcionPage({
             required: addOn.required,
             options: addOn.options,
           }))}
+          apparelItems={apparelItems}
           action={submit}
         />
       )}

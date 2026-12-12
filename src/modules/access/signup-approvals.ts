@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { memberships, organizations, users } from "@/db/schema/access";
 import { appUrl, sendHtmlEmail } from "@/lib/email";
+import { brandedEmailHtml, escapeEmailHtml } from "@/lib/email-layout";
 import { hashPassword } from "@/modules/access/login";
 import { generateSecurePassword } from "@/modules/access/password-generator";
 import { isPlatformAdminEmail, type OrgRole } from "@/modules/access/rules";
@@ -107,22 +108,40 @@ export async function approveSignup(input: {
   await db.update(users).set({ passwordHash }).where(eq(users.id, organizer.userId));
 
   const loginUrl = appUrl("/login");
+  const text = [
+    `Hola ${organizer.name}.`,
+    "",
+    `Bienvenido a Tempozero. La organización "${organization.name}" ya está activa.`,
+    "Estas son tus credenciales de acceso:",
+    "",
+    `Correo: ${organizer.email}`,
+    `Contraseña: ${password}`,
+    "",
+    `Entra aquí: ${loginUrl}`,
+    "",
+    "Te recomendamos cambiar la contraseña desde Perfil después de iniciar sesión.",
+    "",
+    "www.lambdascore.com.mx",
+    "contacto@lambdascore.com.mx",
+    "2441442188",
+  ].join("\n");
+
+  const html = brandedEmailHtml({
+    title: "Bienvenido a Tempozero",
+    greetingHtml: `<p style="margin:0;">Hola <strong>${escapeEmailHtml(organizer.name)}</strong>.</p>
+      <p style="margin:10px 0 0;">Nos alegra confirmarte que la organización <strong>${escapeEmailHtml(organization.name)}</strong> fue aprobada y ya puedes administrar tus eventos.</p>`,
+    bodyHtml: `<p style="margin:0 0 10px;">Tus credenciales de acceso:</p>
+      <p style="margin:0;"><strong>Correo:</strong> ${escapeEmailHtml(organizer.email)}</p>
+      <p style="margin:6px 0 0;"><strong>Contraseña:</strong> ${escapeEmailHtml(password)}</p>
+      <p style="margin:14px 0 0;color:#9db0c7;font-size:13px;">Por seguridad, cambia la contraseña desde Perfil después de iniciar sesión.</p>`,
+    cta: { label: "Iniciar sesión", url: loginUrl },
+  });
+
   await sendHtmlEmail({
     to: organizer.email,
-    subject: "Tu organización fue aprobada — credenciales de acceso",
-    text: [
-      `Hola ${organizer.name}.`,
-      "",
-      `La organización "${organization.name}" ya está activa.`,
-      "Estas son tus credenciales de acceso:",
-      "",
-      `Correo: ${organizer.email}`,
-      `Contraseña: ${password}`,
-      "",
-      `Entra aquí: ${loginUrl}`,
-      "",
-      "Te recomendamos cambiar la contraseña desde Perfil después de iniciar sesión.",
-    ].join("\n"),
+    subject: "Bienvenido a Tempozero — tu organización fue aprobada",
+    text,
+    html,
   });
 
   return { ok: true };

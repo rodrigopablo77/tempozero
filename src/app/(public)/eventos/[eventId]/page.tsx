@@ -5,6 +5,7 @@ import { listCompetitionsWithAvailability } from "@/modules/events/competitions"
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { eventBannerPath } from "@/modules/events/event-image";
 import { descriptionHtmlForDisplay } from "@/modules/events/description-html";
+import { includedItemLabels } from "@/modules/events/included-items";
 import { EventSponsorsAndFooter } from "../event-branding-blocks";
 
 export default async function PublicEventPage({ params }: { params: Promise<{ eventId: string }> }) {
@@ -75,31 +76,44 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
             <p className="empty">Sin competencias publicadas.</p>
           ) : (
             <ul className="feature-list">
-              {comps.map((competition) => (
-                <li key={competition.id}>
-                  <span>
-                    {competition.name}
-                    <span className="detail">
-                      ${(competition.priceCents / 100).toFixed(2)} MXN
-                      {competition.full ? " · Sin cupo" : ""}
-                      {competition.mode === "team" ? " · Equipo" : ""}
+              {comps.map((competition) => {
+                const includes = includedItemLabels(competition.includedItems);
+                return (
+                  <li key={competition.id}>
+                    <span>
+                      {competition.name}
+                      <span className="detail">
+                        ${(competition.priceCents / 100).toFixed(2)} MXN
+                        {competition.full ? " · Sin cupo" : ""}
+                        {competition.mode === "team" ? " · Equipo" : ""}
+                      </span>
+                      {includes.length > 0 ? (
+                        <span className="included-list">
+                          Incluye:
+                          {includes.map((item) => (
+                            <span key={`${competition.id}-${item.label}`}>
+                              {item.emoji} {item.label}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
                     </span>
-                  </span>
-                  {open && !competition.full ? (
-                    <Link
-                      href={
-                        competition.mode === "team"
-                          ? `/eventos/${eventId}/inscripcion/team?competitionId=${competition.id}`
-                          : `/eventos/${eventId}/inscripcion?competitionId=${competition.id}`
-                      }
-                    >
-                      Inscribirse
-                    </Link>
-                  ) : (
-                    <span className="badge">{competition.full ? "Llena" : "Cerrada"}</span>
-                  )}
-                </li>
-              ))}
+                    {open && !competition.full ? (
+                      <Link
+                        href={
+                          competition.mode === "team"
+                            ? `/eventos/${eventId}/inscripcion/team?competitionId=${competition.id}`
+                            : `/eventos/${eventId}/inscripcion?competitionId=${competition.id}`
+                        }
+                      >
+                        Inscribirse
+                      </Link>
+                    ) : (
+                      <span className="badge">{competition.full ? "Llena" : "Cerrada"}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
