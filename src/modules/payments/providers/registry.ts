@@ -1,10 +1,11 @@
 import type { PaymentProvider } from "@/modules/payments/domain/provider";
 import type { PaymentProviderId } from "@/modules/payments/domain/types";
 import { MercadoPagoProvider } from "./mercadopago";
+import { StripeProvider } from "./stripe";
 
 const providers: Record<PaymentProviderId, PaymentProvider | null> = {
   mercadopago: new MercadoPagoProvider(),
-  stripe: null, // Reserved — implement StripeProvider without touching registration/checkout services.
+  stripe: new StripeProvider(),
 };
 
 export function getPaymentProvider(id: PaymentProviderId): PaymentProvider {

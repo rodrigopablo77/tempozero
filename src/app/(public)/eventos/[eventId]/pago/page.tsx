@@ -34,6 +34,20 @@ export default async function EventPaymentPage({
   await ensureDefaultEventMethods(eventId);
   const methods = await listEnabledEventMethods(eventId);
 
+  async function payWithStripe() {
+    "use server";
+    const result = await startCheckout({
+      registrationId: query.registrationId!,
+      method: "stripe",
+    });
+    if (!result.ok) {
+      redirect(
+        `/eventos/${eventId}/pago?registrationId=${encodeURIComponent(query.registrationId!)}&error=${encodeURIComponent(result.message)}`,
+      );
+    }
+    redirect(result.checkoutUrl);
+  }
+
   async function payWithMercadoPago() {
     "use server";
     const result = await startCheckout({
@@ -101,9 +115,17 @@ export default async function EventPaymentPage({
             Pagar con Mercado Pago
           </button>
         </form>
-      ) : (
+      ) : null}
+      {methods.includes("stripe") ? (
+        <form action={payWithStripe}>
+          <button type="submit" className="full">
+            Pagar con Stripe
+          </button>
+        </form>
+      ) : null}
+      {!methods.includes("mercadopago") && !methods.includes("stripe") ? (
         <p className="empty">Este evento no tiene medios de pago en línea habilitados.</p>
-      )}
+      ) : null}
 
       {query.others ? (
         <div className="stack">
