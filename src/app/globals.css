@@ -150,6 +150,18 @@ p {
   margin: 0.55rem 0;
 }
 
+.progress-tracker {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-tracker [aria-current="step"] {
+  font-weight: 700;
+}
+
 .register-actions {
   display: grid;
   gap: 0.75rem;

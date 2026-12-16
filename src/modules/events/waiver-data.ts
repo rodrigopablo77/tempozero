@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { competitions, formFields, registrations } from "@/db/schema/events";
+import { appUrl } from "@/lib/email";
 import { isCategoryFormField } from "@/modules/events/category-eligibility";
+import { GUARDIAN_ANSWER_KEY, isMinorBirthDate, isoDateInMexico } from "@/modules/events/minor";
 import type { WaiverData } from "@/modules/events/waiver-pdf";
 
 export async function waiverDataFromRegistration(
@@ -26,6 +28,7 @@ export async function waiverDataFromRegistration(
 
   const fields = await db.select().from(formFields).where(eq(formFields.eventId, eventId));
   const answers = registration.answers ?? {};
+  const guardianName = String(answers[GUARDIAN_ANSWER_KEY] ?? "").trim();
   const category = fields
     .filter((field) => isCategoryFormField(field))
     .map((field) => String(answers[field.id] ?? "").trim())
@@ -44,6 +47,9 @@ export async function waiverDataFromRegistration(
     email: registration.email,
     category,
     issuedAt: formatDateTime(new Date()),
+    guardianName,
+    confirmUrl: appUrl(`/eventos/${eventId}/confirmacion/${registrationId}`),
+    minor: isMinorBirthDate(isoDateInMexico(registration.birthDate)),
     status: registration.status,
     competitionId: competition.id,
   };

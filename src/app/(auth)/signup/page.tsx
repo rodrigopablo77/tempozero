@@ -14,7 +14,6 @@ export default async function SignupPage({
     "use server";
     const result = await createOrganization({
       organizationName: String(formData.get("organizationName") ?? ""),
-      subdomain: String(formData.get("subdomain") ?? ""),
       name: String(formData.get("name") ?? ""),
       email: String(formData.get("email") ?? ""),
     });
@@ -54,10 +53,6 @@ export default async function SignupPage({
           <label htmlFor="signup-org">
             Nombre de la organización
             <input id="signup-org" name="organizationName" required autoComplete="organization" />
-          </label>
-          <label htmlFor="signup-subdomain">
-            Subdominio
-            <input id="signup-subdomain" name="subdomain" required minLength={3} maxLength={63} />
           </label>
           <label htmlFor="signup-name">
             Tu nombre

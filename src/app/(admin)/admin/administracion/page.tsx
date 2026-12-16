@@ -111,7 +111,6 @@ export default async function AdministracionPage({
               <thead>
                 <tr>
                   <th scope="col">Organización</th>
-                  <th scope="col">Subdominio</th>
                   <th scope="col">Organizador</th>
                   <th scope="col">Fecha</th>
                   <th scope="col">Acciones</th>
@@ -121,7 +120,6 @@ export default async function AdministracionPage({
                 {pendingSignups.map((row) => (
                   <tr key={row.organizationId}>
                     <td>{row.organizationName}</td>
-                    <td>{row.subdomain}</td>
                     <td>
                       {row.ownerName}
                       <div className="hint">{row.ownerEmail}</div>
@@ -163,10 +161,7 @@ export default async function AdministracionPage({
               <tbody>
                 {organizers.map((member) => (
                   <tr key={member.membershipId}>
-                    <td>
-                      {member.organizationName}
-                      <div className="hint">{member.subdomain}</div>
-                    </td>
+                    <td>{member.organizationName}</td>
                     <td>{member.name}</td>
                     <td>{member.email}</td>
                     <td>{member.status === "active" ? "Activo" : member.status === "suspended" ? "Restringido" : member.status}</td>

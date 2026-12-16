@@ -35,16 +35,11 @@ export default async function SettingsPage() {
             <input name="name" defaultValue={organization.name} required />
           </label>
           <p className="hint">Es el nombre que se muestra a tu equipo.</p>
-          <label>
-            Subdominio
-            <input value={organization.subdomain} disabled />
-          </label>
-          <p className="hint">El sitio queda en el subdominio de la plataforma. No se puede cambiar.</p>
           <label id="dominio">
             Dominio propio
             <input value={organization.customDomain ?? ""} disabled placeholder="Función de pago" />
           </label>
-          <p className="hint">Sigue en el subdominio mientras la función de dominio propio no esté habilitada.</p>
+          <p className="hint">El dominio propio todavía no está habilitado.</p>
           <label>
             Descripción
             <textarea name="description" defaultValue={organization.description ?? ""} placeholder="Breve descripción de la organización" />

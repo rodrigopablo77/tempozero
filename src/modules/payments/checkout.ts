@@ -165,7 +165,7 @@ export async function startCheckout(input: {
       successUrl,
       failureUrl,
       pendingUrl,
-      notificationUrl: appUrl("/api/payments/webhook/mercadopago"),
+      notificationUrl: appUrl(`/api/payments/webhook/${input.method}`),
       accessToken: credentials.accessToken,
       collectorId: credentials.collectorId,
     });

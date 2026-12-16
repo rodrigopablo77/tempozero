@@ -6,6 +6,7 @@ import {
   disconnectMercadoPago,
   mercadopagoConfigured,
 } from "@/modules/payments/providers/mercadopago";
+import { stripeConfigured } from "@/modules/payments/providers/stripe";
 
 export default async function PaymentsSettingsPage({
   searchParams,
@@ -18,6 +19,7 @@ export default async function PaymentsSettingsPage({
   const accounts = await listOrgPaymentAccounts(session.organizationId);
   const mp = accounts.find((account) => account.provider === "mercadopago");
   const mpReady = mercadopagoConfigured();
+  const stripeReady = stripeConfigured();
 
   async function connectMp() {
     "use server";
@@ -83,12 +85,10 @@ export default async function PaymentsSettingsPage({
         <section className="card stack">
           <h2>Stripe</h2>
           <p>
-            Reservado para una integración posterior. El módulo de inscripciones usa la interfaz{" "}
-            <code>PaymentProvider</code>, así que Stripe no requiere reescribir el checkout.
+            {stripeReady
+              ? "Stripe de plataforma está listo. Los cobros usan la clave del entorno. Actívalo en los medios de cada evento."
+              : "Configura STRIPE_SECRET_KEY en el entorno para habilitar Stripe."}
           </p>
-          <button type="button" disabled>
-            Conectar Stripe
-          </button>
         </section>
       </div>
     </div>

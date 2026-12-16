@@ -8,12 +8,12 @@ import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding
 import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
 import {
   APPAREL_ANSWER_KEY,
-  apparelSelectionsFromFormData,
   catalogItem,
   formatApparelLabel,
   parseIncludedItems,
   validateApparelSelections,
 } from "@/modules/events/included-items";
+import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { registerParticipant } from "@/modules/events/register";
 import type { ParticipantGender } from "@/modules/events/types";
 import { RegistrationForm } from "../../registration-form";
@@ -30,6 +30,7 @@ export default async function InscripcionPage({
     status?: string;
     bib?: string;
     registrationId?: string;
+    registrationIds?: string;
   }>;
 }) {
   const { eventId } = await params;
@@ -85,9 +86,30 @@ export default async function InscripcionPage({
   async function submit(formData: FormData) {
     "use server";
     const competitionId = String(formData.get("competitionId") ?? "");
-    const answers: Record<string, unknown> = {};
-    for (const [key, value] of formData.entries()) {
-      if (key.startsWith("field_")) answers[key.slice(6)] = String(value);
+    const acceptedTerms = formData.get("acceptedTerms") === "on";
+    const acceptedWaiver = formData.get("acceptedWaiver") === "on";
+    let drafts: Array<{
+      email?: string;
+      firstName?: string;
+      lastName?: string;
+      birthDate?: string;
+      gender?: string;
+      guardianName?: string;
+      photoKey?: string;
+      fields?: Record<string, string>;
+      addOns?: Record<string, string>;
+      apparel?: Record<string, string>;
+    }> = [];
+    try {
+      const parsed = JSON.parse(String(formData.get("participantsJson") ?? "[]")) as unknown;
+      if (Array.isArray(parsed)) drafts = parsed;
+    } catch {
+      drafts = [];
+    }
+    if (drafts.length === 0) {
+      redirect(
+        `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent("Agrega al menos un participante.")}`,
+      );
     }
 
     const currentComps = await listCompetitionsWithAvailability(eventId);
@@ -96,61 +118,72 @@ export default async function InscripcionPage({
       redirect(`/eventos/${eventId}/inscripcion?error=${encodeURIComponent("No se encontró la competencia.")}`);
     }
     const included = parseIncludedItems(competition.includedItems);
-    const apparelCheck = validateApparelSelections(
-      included,
-      apparelSelectionsFromFormData(formData, included),
-    );
-    if (!apparelCheck.ok) {
-      redirect(
-        `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(apparelCheck.message)}`,
-      );
-    }
-    if (Object.keys(apparelCheck.apparel).length > 0) {
-      answers[APPAREL_ANSWER_KEY] = apparelCheck.apparel;
-    }
-
     const currentAddOns = visibleAddOnsForCompetition(await listAddOns(eventId), competitionId);
-    const selections = currentAddOns.flatMap((addOn) => {
-      const chosen = formData.get(`addon_${addOn.id}`);
-      if (!chosen || chosen === "") return [];
-      const option = addOn.options.length > 0 ? String(chosen) : undefined;
-      return [{ addOnId: addOn.id, option: option === "on" ? undefined : option }];
-    });
-
     const published = await getPublicEvent(eventId);
-    const result = await registerParticipant({
-      eventId,
-      competitionId,
-      acceptedTerms: formData.get("acceptedTerms") === "on",
-      acceptedWaiver: formData.get("acceptedWaiver") === "on",
-      addOnSelections: selections,
-      participant: {
-        email: String(formData.get("email") ?? ""),
-        firstName: String(formData.get("firstName") ?? ""),
-        lastName: String(formData.get("lastName") ?? ""),
-        birthDate: String(formData.get("birthDate") ?? ""),
-        gender: String(formData.get("gender") ?? "") as ParticipantGender,
-        documentType: "other",
-        documentNumber: "",
-        answers,
-        photoKey: String(formData.get("photoKey") ?? "").trim() || null,
-      },
-    });
+    const created: Array<{ registrationId: string; status: string; bib: string | null }> = [];
 
-    if (!result.ok) {
+    for (const [index, draft] of drafts.entries()) {
+      const answers: Record<string, unknown> = { ...(draft.fields ?? {}) };
+      const guardianName = String(draft.guardianName ?? "").trim();
+      if (guardianName) answers[GUARDIAN_ANSWER_KEY] = guardianName;
+      const apparelCheck = validateApparelSelections(included, draft.apparel ?? {});
+      if (!apparelCheck.ok) {
+        redirect(
+          `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(`Participante ${index + 1}: ${apparelCheck.message}`)}`,
+        );
+      }
+      if (Object.keys(apparelCheck.apparel).length > 0) {
+        answers[APPAREL_ANSWER_KEY] = apparelCheck.apparel;
+      }
+      const selections = currentAddOns.flatMap((addOn) => {
+        const chosen = draft.addOns?.[addOn.id];
+        if (!chosen) return [];
+        const option = addOn.options.length > 0 ? chosen : undefined;
+        return [{ addOnId: addOn.id, option: option === "on" ? undefined : option }];
+      });
+      const result = await registerParticipant({
+        eventId,
+        competitionId,
+        acceptedTerms,
+        acceptedWaiver,
+        addOnSelections: selections,
+        participant: {
+          email: String(draft.email ?? ""),
+          firstName: String(draft.firstName ?? ""),
+          lastName: String(draft.lastName ?? ""),
+          birthDate: String(draft.birthDate ?? ""),
+          gender: String(draft.gender ?? "") as ParticipantGender,
+          documentType: "other",
+          documentNumber: "",
+          answers,
+          photoKey: String(draft.photoKey ?? "").trim() || null,
+        },
+      });
+      if (!result.ok) {
+        redirect(
+          `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(`Participante ${index + 1}: ${result.message}`)}`,
+        );
+      }
+      created.push(result);
+    }
+
+    const ids = created.map((row) => row.registrationId).join(",");
+    const pending = created.find((row) => row.status === "pending_payment");
+    if (pending) {
+      const others = created
+        .filter((row) => row.registrationId !== pending.registrationId && row.status === "pending_payment")
+        .map((row) => row.registrationId)
+        .join(",");
+      const extra = others ? `&others=${encodeURIComponent(others)}` : "";
       redirect(
-        `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(result.message)}`,
+        `/eventos/${eventId}/pago?registrationId=${encodeURIComponent(pending.registrationId)}${extra}`,
       );
     }
+    const first = created[0];
     const bib =
-      result.bib && published?.showBibOnConfirmation ? `&bib=${encodeURIComponent(result.bib)}` : "";
-    if (result.status === "pending_payment") {
-      redirect(
-        `/eventos/${eventId}/pago?registrationId=${encodeURIComponent(result.registrationId)}`,
-      );
-    }
+      first?.bib && published?.showBibOnConfirmation ? `&bib=${encodeURIComponent(first.bib)}` : "";
     redirect(
-      `/eventos/${eventId}/inscripcion?ok=1&status=${encodeURIComponent(result.status)}&registrationId=${encodeURIComponent(result.registrationId)}${bib}`,
+      `/eventos/${eventId}/inscripcion?ok=1&status=${encodeURIComponent(first?.status ?? "confirmed")}&registrationId=${encodeURIComponent(first?.registrationId ?? "")}&registrationIds=${encodeURIComponent(ids)}${bib}`,
     );
   }
 
@@ -169,8 +202,11 @@ export default async function InscripcionPage({
             💳 Ir a pagar
           </Link>
         ) : null}
-        {query.registrationId ? (
-          <a className="button" href={`/eventos/${eventId}/carta?registrationId=${encodeURIComponent(query.registrationId)}`}>
+        {query.registrationIds || query.registrationId ? (
+          <a
+            className="button"
+            href={`/eventos/${eventId}/carta?${query.registrationIds ? `registrationIds=${encodeURIComponent(query.registrationIds)}` : `registrationId=${encodeURIComponent(query.registrationId ?? "")}`}`}
+          >
             📄 Descargar carta de exoneración (PDF)
           </a>
         ) : null}

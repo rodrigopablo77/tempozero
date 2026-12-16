@@ -10,6 +10,9 @@ export type WaiverData = {
   email: string;
   category: string;
   issuedAt: string;
+  guardianName?: string;
+  confirmUrl?: string;
+  minor?: boolean;
 };
 
 const WIN_ANSI: Record<string, number> = {
@@ -31,21 +34,65 @@ const WIN_ANSI: Record<string, number> = {
   ü: 0xfc,
 };
 
-export function buildWaiverLines(data: WaiverData): string[] {
-  const participant = [data.firstName, data.lastName].filter(Boolean).join(" ").trim() || "No indicado";
+export function participantName(data: Pick<WaiverData, "firstName" | "lastName">): string {
+  return [data.firstName, data.lastName].filter(Boolean).join(" ").trim() || "No indicado";
+}
+
+/** Event and participant lines only. The confirmation email uses this and omits the legal clauses. */
+export function buildConfirmationSummaryLines(data: WaiverData): string[] {
   return [
-    "CARTA DE CONSENTIMIENTO Y EXONERACIÓN DE RESPONSABILIDAD",
-    "",
     `Evento: ${shown(data.eventName)}`,
     `Fecha del evento: ${shown(data.eventDate)}`,
     `Lugar: ${shown(data.venue)}`,
     `Competencia: ${shown(data.competitionName)}`,
     "",
-    `Participante: ${participant}`,
+    `Participante: ${participantName(data)}`,
     `Género: ${shown(data.gender)}`,
     `Fecha de nacimiento: ${shown(data.birthDate)}`,
     `Correo: ${shown(data.email)}`,
     `Categoría: ${shown(data.category)}`,
+    ...(data.guardianName?.trim() ? [`Padre, madre o tutor: ${shown(data.guardianName)}`] : []),
+    ...(data.confirmUrl ? [`Enlace de confirmación: ${data.confirmUrl}`] : []),
+  ];
+}
+
+export function buildMinorWaiverLines(data: WaiverData): string[] {
+  const participant = participantName(data);
+  const guardian = shown(data.guardianName ?? "");
+  return [
+    "EXONERACIÓN DE RESPONSABILIDAD PARA MENORES DE EDAD",
+    "",
+    ...buildConfirmationSummaryLines(data),
+    "",
+    `Yo, ${guardian}, en mi carácter de padre, madre o tutor del menor ${participant}, en pleno uso de mis facultades físicas y mentales, DECLARO Y ACEPTO lo siguiente:`,
+    "",
+    "Asunción de Riesgos: Reconozco que la participación del menor en este evento deportivo implica riesgos inherentes (lesiones físicas, caídas, accidentes, condiciones climáticas o del terreno), los cuales asumo de manera consciente y voluntaria en su nombre, antes, durante y después de la competencia.",
+    "",
+    "Exoneración: Eximo expresamente de cualquier responsabilidad civil, penal o de otra índole a los organizadores, patrocinadores, colaboradores, voluntarios y administradores de la plataforma por cualquier daño, lesión, pérdida material o accidente que el menor pudiera sufrir.",
+    "",
+    "Derechos de Imagen y Video: Autorizo y cedo de manera irrevocable a los organizadores el uso libre de la imagen, voz y video del menor capturados durante el evento, a través de cualquier medio de comunicación o difusión, sin derecho a compensación económica o contraprestación alguna.",
+    "",
+    "Condiciones Físicas y Reglamento: Certifico que el menor se encuentra en condiciones físicas para participar, asumo los gastos médicos por cualquier emergencia y me comprometo a que cumpla las normas del evento y las indicaciones del staff.",
+    "",
+    "HE LEÍDO Y COMPRENDIDO ESTE DOCUMENTO EN SU TOTALIDAD, ACEPTANDO SUS TÉRMINOS DE FORMA VOLUNTARIA EN REPRESENTACIÓN DEL MENOR.",
+    "",
+    `Fecha de emisión: ${shown(data.issuedAt)}`,
+    "",
+    "NOMBRE Y FIRMA DEL PADRE, MADRE O TUTOR",
+    guardian,
+  ];
+}
+
+export function waiverLines(data: WaiverData): string[] {
+  return data.minor ? buildMinorWaiverLines(data) : buildWaiverLines(data);
+}
+
+export function buildWaiverLines(data: WaiverData): string[] {
+  const participant = participantName(data);
+  return [
+    "CARTA DE CONSENTIMIENTO Y EXONERACIÓN DE RESPONSABILIDAD",
+    "",
+    ...buildConfirmationSummaryLines(data),
     "",
     "En pleno uso de mis facultades físicas y mentales, DECLARO Y ACEPTO lo siguiente:",
     "",

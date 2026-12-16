@@ -4,6 +4,7 @@ import { paymentAccounts } from "@/db/schema/payments";
 import { decryptSecret } from "@/modules/payments/crypto";
 import type { PaymentProviderId } from "@/modules/payments/domain/types";
 import { platformAccessToken } from "@/modules/payments/providers/mercadopago";
+import { stripeSecretKey } from "@/modules/payments/providers/stripe";
 
 export type OrgPaymentAccount = {
   id: string;
@@ -81,6 +82,9 @@ export async function resolveCheckoutCredentials(
   }
   if (provider === "mercadopago") {
     return { accessToken: platformAccessToken(), collectorId: null, accountId: null };
+  }
+  if (provider === "stripe") {
+    return { accessToken: stripeSecretKey(), collectorId: null, accountId: null };
   }
   throw new Error(`No hay cuenta de ${provider} conectada para esta organización.`);
 }

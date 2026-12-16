@@ -60,6 +60,11 @@ export default async function EventPaymentsPage({
       method: "transfer",
       enabled: formData.get("transfer") === "on",
     });
+    await setEventPaymentMethod({
+      eventId: id,
+      method: "stripe",
+      enabled: formData.get("stripe") === "on",
+    });
     redirect(`/admin/events/${id}/pagos?saved=1`);
   }
 
@@ -133,8 +138,8 @@ export default async function EventPaymentsPage({
       <section className="card stack">
         <h2>Medios de cobro del evento</h2>
         <p className="lede">
-          Los cobros en línea usan la cuenta Mercado Pago de la organización (Ajustes → Pagos) o la de
-          plataforma Tempozero.
+          Los cobros en línea usan la cuenta de la organización o la de plataforma Tempozero (Mercado Pago o
+          Stripe).
         </p>
         {canEdit ? (
           <form action={saveMethods} className="stack">
@@ -145,6 +150,10 @@ export default async function EventPaymentsPage({
                 defaultChecked={enabledMethods.includes("mercadopago")}
               />
               Mercado Pago
+            </label>
+            <label className="switch-row">
+              <input name="stripe" type="checkbox" defaultChecked={enabledMethods.includes("stripe")} />
+              Stripe
             </label>
             <label className="switch-row">
               <input name="transfer" type="checkbox" defaultChecked={enabledMethods.includes("transfer")} />

@@ -9,7 +9,10 @@ describe("payment provider registry", () => {
     expect(typeof provider.verifyWebhook).toBe("function");
   });
 
-  it("keeps Stripe reserved for a later adapter", () => {
-    expect(() => getPaymentProvider("stripe")).toThrow(/aún no está implementado/);
+  it("returns Stripe through the same provider interface", () => {
+    const provider = getPaymentProvider("stripe");
+    expect(provider.id).toBe("stripe");
+    expect(typeof provider.createCheckout).toBe("function");
+    expect(typeof provider.verifyWebhook).toBe("function");
   });
 });
