@@ -10,6 +10,7 @@ import { sendRegistrationConfirmationEmail } from "@/modules/events/confirmation
 import { fieldsForCompetition, listFormFields, validateCustomAnswers } from "@/modules/events/form";
 import { APPAREL_ANSWER_KEY } from "@/modules/events/included-items";
 import type { ActionResult, DocumentType, ParticipantGender, ParticipantInput } from "@/modules/events/types";
+import { GUARDIAN_ANSWER_KEY, isMinorBirthDate } from "@/modules/events/minor";
 import { waiverDataFromRegistration } from "@/modules/events/waiver-data";
 import { validateRegistrationPhotoKey } from "@/lib/r2";
 import { isCategoryFieldLabel, isPhoneFieldLabel } from "@/modules/participants/helpers";
@@ -50,6 +51,17 @@ export function parseParticipant(raw: ParticipantInput): ActionResult<ParsedPart
     return { ok: false, message: "La foto subida no es válida. Vuelve a cargarla." };
   }
 
+  const answers = { ...(raw.answers ?? {}) };
+  const guardianName = String(answers[GUARDIAN_ANSWER_KEY] ?? "").trim();
+  if (guardianName) answers[GUARDIAN_ANSWER_KEY] = guardianName;
+  else delete answers[GUARDIAN_ANSWER_KEY];
+  if (isMinorBirthDate(birthDate) && !guardianName) {
+    return {
+      ok: false,
+      message: "El participante es menor de edad. Indica el nombre del padre o tutor.",
+    };
+  }
+
   return {
     ok: true,
     email,
@@ -59,7 +71,7 @@ export function parseParticipant(raw: ParticipantInput): ActionResult<ParsedPart
     gender,
     documentType,
     documentNumber,
-    answers: raw.answers ?? {},
+    answers,
     photoKey: photoKeyRaw,
   };
 }
@@ -107,6 +119,10 @@ export async function registerParticipant(
   const apparelAnswer = participant.answers?.[APPAREL_ANSWER_KEY];
   if (apparelAnswer && typeof apparelAnswer === "object") {
     answersWithGender[APPAREL_ANSWER_KEY] = apparelAnswer;
+  }
+  const guardianName = participant.answers?.[GUARDIAN_ANSWER_KEY];
+  if (typeof guardianName === "string" && guardianName.trim()) {
+    answersWithGender[GUARDIAN_ANSWER_KEY] = guardianName.trim();
   }
 
   try {

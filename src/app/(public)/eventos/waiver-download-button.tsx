@@ -37,6 +37,9 @@ export function WaiverDownloadButton({
           .map((fieldId) => String(data.get(`field_${fieldId}`) ?? "").trim())
           .find(Boolean);
         if (category) params.set("category", category);
+        const guardianField = fields.birthDate.replace("birthDate", "guardianName");
+        const guardian = String(data.get(guardianField) || data.get("guardianName") || "").trim();
+        if (guardian) params.set("guardianName", guardian);
         window.open(`/eventos/${eventId}/carta?${params.toString()}`, "_blank", "noopener");
       }}
     >

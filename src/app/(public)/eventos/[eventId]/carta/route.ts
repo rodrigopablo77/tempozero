@@ -9,7 +9,8 @@ import {
   genderLabel,
   waiverDataFromRegistration,
 } from "@/modules/events/waiver-data";
-import { buildWaiverLines, buildWaiverPdf, type WaiverData } from "@/modules/events/waiver-pdf";
+import { isMinorBirthDate } from "@/modules/events/minor";
+import { buildWaiverPdf, waiverLines, type WaiverData } from "@/modules/events/waiver-pdf";
 
 export async function GET(request: Request, context: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await context.params;
@@ -24,7 +25,7 @@ export async function GET(request: Request, context: { params: Promise<{ eventId
 
   if (!data) return new Response("No se encontró la inscripción.", { status: 404 });
 
-  const pdf = buildWaiverPdf(buildWaiverLines(data));
+  const pdf = buildWaiverPdf(waiverLines(data));
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
@@ -51,6 +52,8 @@ async function waiverFromQuery(
     competitionName = competition?.name ?? "";
   }
 
+  const birthRaw = clip(params.get("birthDate") ?? "");
+  const guardianName = clip(params.get("guardianName") ?? "");
   return {
     eventName: event.name,
     eventDate: formatDateTime(event.eventDate),
@@ -59,9 +62,11 @@ async function waiverFromQuery(
     firstName: clip(params.get("firstName") ?? ""),
     lastName: clip(params.get("lastName") ?? ""),
     gender: genderLabel(clip(params.get("gender") ?? "")),
-    birthDate: formatBirthInput(clip(params.get("birthDate") ?? "")),
+    birthDate: formatBirthInput(birthRaw),
     email: clip(params.get("email") ?? ""),
     category: clip(params.get("category") ?? ""),
     issuedAt: formatDateTime(new Date()),
+    guardianName,
+    minor: isMinorBirthDate(birthRaw),
   };
 }

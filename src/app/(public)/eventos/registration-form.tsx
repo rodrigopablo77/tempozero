@@ -7,6 +7,7 @@ import {
   isCategoryFormField,
   type Gender,
 } from "@/modules/events/category-eligibility";
+import { isMinorBirthDate } from "@/modules/events/minor";
 import { isCategoryFieldLabel, isPhoneFieldLabel } from "@/modules/participants/helpers";
 import { WaiverDownloadButton } from "./waiver-download-button";
 
@@ -93,6 +94,7 @@ export function RegistrationForm({
   const [photoError, setPhotoError] = useState("");
 
   const categoryReady = Boolean(gender && birthDate);
+  const minor = isMinorBirthDate(birthDate);
   const formFields = fields.filter((field) => field.section !== "payment");
   const categoryFields = formFields.filter((field) => isCategoryFormField(field));
   const otherFields = formFields.filter((field) => !isCategoryFormField(field));
@@ -513,10 +515,17 @@ export function RegistrationForm({
             name="birthDate"
             type="date"
             required
+            autoComplete="bday"
             value={birthDate}
             onChange={(event) => setBirthDate(event.target.value)}
           />
         </label>
+        {minor ? (
+          <label className="full">
+            Nombre del padre o tutor
+            <input name="guardianName" required autoComplete="section-guardian name" />
+          </label>
+        ) : null}
 
         {categoryFields.length > 0 ? (
           <p className="hint full">

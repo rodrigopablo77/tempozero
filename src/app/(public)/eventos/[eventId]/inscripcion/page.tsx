@@ -14,6 +14,7 @@ import {
   parseIncludedItems,
   validateApparelSelections,
 } from "@/modules/events/included-items";
+import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { registerParticipant } from "@/modules/events/register";
 import type { ParticipantGender } from "@/modules/events/types";
 import { RegistrationForm } from "../../registration-form";
@@ -89,6 +90,8 @@ export default async function InscripcionPage({
     for (const [key, value] of formData.entries()) {
       if (key.startsWith("field_")) answers[key.slice(6)] = String(value);
     }
+    const guardianName = String(formData.get("guardianName") ?? "").trim();
+    if (guardianName) answers[GUARDIAN_ANSWER_KEY] = guardianName;
 
     const currentComps = await listCompetitionsWithAvailability(eventId);
     const competition = currentComps.find((row) => row.id === competitionId);

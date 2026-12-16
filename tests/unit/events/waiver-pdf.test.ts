@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildConfirmationSummaryLines, buildWaiverLines, buildWaiverPdf } from "@/modules/events/waiver-pdf";
+import { isMinorBirthDate } from "@/modules/events/minor";
+import { buildConfirmationSummaryLines, buildMinorWaiverLines, buildWaiverLines, buildWaiverPdf } from "@/modules/events/waiver-pdf";
 
 describe("carta de exoneración", () => {
   it("incluye evento y participante", () => {
@@ -69,6 +70,38 @@ describe("carta de exoneración", () => {
     });
     expect(text).not.toContain("Asunción de Riesgos");
     expect(text).toContain("Fecha de emisión: 16 de diciembre de 2026, 11:00");
+  });
+
+  it("trata como menor a quien no ha cumplido 18 años en Ciudad de México", () => {
+    const today = new Date("2026-12-16T18:00:00Z");
+    expect(isMinorBirthDate("2010-01-01", today)).toBe(true);
+    expect(isMinorBirthDate("2008-12-17", today)).toBe(true);
+    expect(isMinorBirthDate("2008-12-16", today)).toBe(false);
+    expect(isMinorBirthDate("1990-01-01", today)).toBe(false);
+  });
+
+  it("la carta de menores nombra al tutor", () => {
+    const lines = buildMinorWaiverLines({
+      eventName: "Carrera Norte",
+      eventDate: "26 de octubre de 2026",
+      venue: "Bosque",
+      competitionName: "10K",
+      firstName: "Leo",
+      lastName: "Pablo",
+      gender: "Varonil",
+      birthDate: "1 de enero de 2015",
+      email: "leo@example.com",
+      category: "INFANTIL",
+      issuedAt: "16 de diciembre de 2026",
+      guardianName: "María Pablo",
+      confirmUrl: "https://tempozero.site/eventos/1/confirmacion/2",
+      minor: true,
+    }).join("\n");
+    expect(lines).toContain("PARA MENORES DE EDAD");
+    expect(lines).toContain("María Pablo");
+    expect(lines).toContain("Leo Pablo");
+    expect(lines).toContain("https://tempozero.site/eventos/1/confirmacion/2");
+    expect(lines).toContain("NOMBRE Y FIRMA DEL PADRE, MADRE O TUTOR");
   });
 
   it("genera un PDF descargable", () => {

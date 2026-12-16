@@ -5,9 +5,12 @@ import { listCompetitionsWithAvailability } from "@/modules/events/competitions"
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { registerTeam } from "@/modules/events/teams";
 import type { ParticipantGender, ParticipantInput } from "@/modules/events/types";
+import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { WaiverDownloadButton } from "../../../waiver-download-button";
+import { BirthDateWithGuardian } from "../../../birth-date-with-guardian";
 
 function memberFromForm(formData: FormData, index: number): ParticipantInput {
+  const guardianName = String(formData.get(`guardianName_${index}`) ?? "").trim();
   return {
     email: String(formData.get(`email_${index}`) ?? ""),
     firstName: String(formData.get(`firstName_${index}`) ?? ""),
@@ -16,6 +19,7 @@ function memberFromForm(formData: FormData, index: number): ParticipantInput {
     gender: String(formData.get(`gender_${index}`) ?? "") as ParticipantGender,
     documentType: "other",
     documentNumber: "",
+    answers: guardianName ? { [GUARDIAN_ANSWER_KEY]: guardianName } : undefined,
   };
 }
 
@@ -148,10 +152,7 @@ export default async function TeamInscripcionPage({
                     <option value="female">Femenil</option>
                   </select>
                 </label>
-                <label>
-                  Fecha de nacimiento
-                  <input name={`birthDate_${index}`} type="date" required />
-                </label>
+                <BirthDateWithGuardian dateName={`birthDate_${index}`} guardianName={`guardianName_${index}`} />
                 <label className="full">
                   Correo
                   <input name={`email_${index}`} type="email" required autoComplete="email" inputMode="email" />
