@@ -31,21 +31,32 @@ const WIN_ANSI: Record<string, number> = {
   ü: 0xfc,
 };
 
-export function buildWaiverLines(data: WaiverData): string[] {
-  const participant = [data.firstName, data.lastName].filter(Boolean).join(" ").trim() || "No indicado";
+export function participantName(data: Pick<WaiverData, "firstName" | "lastName">): string {
+  return [data.firstName, data.lastName].filter(Boolean).join(" ").trim() || "No indicado";
+}
+
+/** Event and participant lines only. The confirmation email uses this and omits the legal clauses. */
+export function buildConfirmationSummaryLines(data: WaiverData): string[] {
   return [
-    "CARTA DE CONSENTIMIENTO Y EXONERACIÓN DE RESPONSABILIDAD",
-    "",
     `Evento: ${shown(data.eventName)}`,
     `Fecha del evento: ${shown(data.eventDate)}`,
     `Lugar: ${shown(data.venue)}`,
     `Competencia: ${shown(data.competitionName)}`,
     "",
-    `Participante: ${participant}`,
+    `Participante: ${participantName(data)}`,
     `Género: ${shown(data.gender)}`,
     `Fecha de nacimiento: ${shown(data.birthDate)}`,
     `Correo: ${shown(data.email)}`,
     `Categoría: ${shown(data.category)}`,
+  ];
+}
+
+export function buildWaiverLines(data: WaiverData): string[] {
+  const participant = participantName(data);
+  return [
+    "CARTA DE CONSENTIMIENTO Y EXONERACIÓN DE RESPONSABILIDAD",
+    "",
+    ...buildConfirmationSummaryLines(data),
     "",
     "En pleno uso de mis facultades físicas y mentales, DECLARO Y ACEPTO lo siguiente:",
     "",

@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import { appUrl, sendHtmlEmail } from "@/lib/email";
 import { getRegistrationPhotoBytes, getRegistrationPhotoSignedUrl } from "@/lib/r2";
-import { buildWaiverLines, type WaiverData } from "@/modules/events/waiver-pdf";
+import { buildConfirmationSummaryLines, type WaiverData } from "@/modules/events/waiver-pdf";
 
 export async function sendRegistrationConfirmationEmail(input: {
   to: string;
@@ -19,7 +19,8 @@ export async function sendRegistrationConfirmationEmail(input: {
     width: 220,
     errorCorrectionLevel: "M",
   });
-  const waiverText = buildWaiverLines(input.waiver).join("\n");
+  const summaryText = buildConfirmationSummaryLines(input.waiver).join("\n");
+  const issuedAtLine = `Fecha de emisión: ${input.waiver.issuedAt}`;
   const statusLabel =
     input.status === "confirmed"
       ? "Inscripción confirmada"
@@ -64,23 +65,15 @@ export async function sendRegistrationConfirmationEmail(input: {
   }
 
   const subject = `${statusLabel}: ${input.waiver.eventName}`;
-  const text = [
-    "TEMPOZERO",
+  const text = confirmationPlainText({
     statusLabel,
-    "",
-    waiverText,
-    "",
-    `Ver confirmación: ${confirmUrl}`,
-    input.bib ? `Folio: ${input.bib}` : "",
-    input.photoKey ? "Incluye foto del participante." : "",
-    "",
-    `Evento: ${input.waiver.eventName}`,
-    `Competencia: ${input.waiver.competitionName}`,
-    `Fecha: ${input.waiver.eventDate}`,
-    `Lugar: ${input.waiver.venue}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+    summaryText,
+    confirmUrl,
+    bib: input.bib,
+    photoKey: input.photoKey,
+    waiver: input.waiver,
+    issuedAtLine,
+  });
 
   const html = `
   <div style="margin:0;padding:0;background:#0b1220;font-family:Segoe UI,Arial,sans-serif;color:#e8eef7;">
@@ -100,7 +93,7 @@ export async function sendRegistrationConfirmationEmail(input: {
       <tr>
         <td style="padding:12px 24px;">
           <div style="background:#0b1220;border:1px solid #24324a;border-radius:12px;padding:16px;">
-            <pre style="margin:0;white-space:pre-wrap;font-family:Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.45;color:#d7e2f0;">${escapeHtml(waiverText)}</pre>
+            <pre style="margin:0;white-space:pre-wrap;font-family:Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.45;color:#d7e2f0;">${escapeHtml(summaryText)}</pre>
           </div>
         </td>
       </tr>
@@ -119,7 +112,8 @@ export async function sendRegistrationConfirmationEmail(input: {
             <strong style="color:#e8eef7;">${escapeHtml(input.waiver.eventName)}</strong><br />
             Competencia: ${escapeHtml(input.waiver.competitionName)}<br />
             Fecha: ${escapeHtml(input.waiver.eventDate)}<br />
-            Lugar: ${escapeHtml(input.waiver.venue)}
+            Lugar: ${escapeHtml(input.waiver.venue)}<br />
+            ${escapeHtml(issuedAtLine)}
           </div>
         </td>
       </tr>
@@ -133,6 +127,35 @@ export async function sendRegistrationConfirmationEmail(input: {
     html,
     attachments: attachments.length > 0 ? attachments : undefined,
   });
+}
+
+export function confirmationPlainText(input: {
+  statusLabel: string;
+  summaryText: string;
+  confirmUrl: string;
+  bib: string | null;
+  photoKey?: string | null;
+  waiver: WaiverData;
+  issuedAtLine: string;
+}): string {
+  return [
+    "TEMPOZERO",
+    input.statusLabel,
+    "",
+    input.summaryText,
+    "",
+    `Ver confirmación: ${input.confirmUrl}`,
+    input.bib ? `Folio: ${input.bib}` : "",
+    input.photoKey ? "Incluye foto del participante." : "",
+    "",
+    `Evento: ${input.waiver.eventName}`,
+    `Competencia: ${input.waiver.competitionName}`,
+    `Fecha: ${input.waiver.eventDate}`,
+    `Lugar: ${input.waiver.venue}`,
+    input.issuedAtLine,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function escapeHtml(value: string): string {
