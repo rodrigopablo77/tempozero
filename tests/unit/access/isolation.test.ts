@@ -5,7 +5,7 @@ import {
   isPlatformAdminEmail,
   validateNewPassword,
 } from "@/modules/access/rules";
-import { belongsToOrganization, validateSubdomain } from "@/modules/access/subdomain";
+import { belongsToOrganization, subdomainFromOrganizationName, validateSubdomain } from "@/modules/access/subdomain";
 import { tokenUsable } from "@/modules/access/tokens";
 
 describe("aislamiento y acceso", () => {
@@ -18,6 +18,12 @@ describe("aislamiento y acceso", () => {
     expect(validateSubdomain("admin").ok).toBe(false);
     expect(validateSubdomain("ab").ok).toBe(false);
     expect(validateSubdomain("carrera-norte")).toEqual({ ok: true, subdomain: "carrera-norte" });
+  });
+
+  it("deriva una clave interna del nombre y evita palabras reservadas", () => {
+    expect(subdomainFromOrganizationName("Carrera Norte")).toBe("carrera-norte");
+    expect(subdomainFromOrganizationName("Admin")).toBe("admin-org");
+    expect(subdomainFromOrganizationName("Á")).toBe("organizacion");
   });
 
   it("usa un solo mensaje de credenciales", () => {

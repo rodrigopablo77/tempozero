@@ -4,12 +4,11 @@ test.describe("acceso", () => {
   test.skip(!process.env.DATABASE_URL, "Requiere DATABASE_URL y la migración aplicada");
 
   test("crea una solicitud de organización sin contraseña", async ({ page }) => {
-    const subdomain = `org${Date.now()}`;
+    const stamp = `org${Date.now()}`;
     await page.goto("/signup");
     await page.getByLabel("Nombre de la organización").fill("Organización prueba");
-    await page.getByLabel("Subdominio").fill(subdomain);
     await page.getByLabel("Tu nombre").fill("Ana Pérez");
-    await page.getByLabel("Correo").fill(`${subdomain}@example.com`);
+    await page.getByLabel("Correo").fill(`${stamp}@example.com`);
     await page.getByRole("button", { name: "Enviar solicitud" }).click();
     await expect(page.getByRole("heading", { name: "Solicitud recibida" })).toBeVisible();
   });
