@@ -11,7 +11,7 @@ export default async function EventPaymentPage({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ registrationId?: string; result?: string; error?: string }>;
+  searchParams: Promise<{ registrationId?: string; result?: string; error?: string; others?: string }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
@@ -105,6 +105,16 @@ export default async function EventPaymentPage({
         <p className="empty">Este evento no tiene medios de pago en línea habilitados.</p>
       )}
 
+      {query.others ? (
+        <div className="stack">
+          <p className="hint">También quedaron inscripciones pendientes de pago.</p>
+          {query.others.split(",").filter(Boolean).map((id) => (
+            <Link key={id} href={`/eventos/${eventId}/pago?registrationId=${encodeURIComponent(id)}`}>
+              Pagar otra inscripción
+            </Link>
+          ))}
+        </div>
+      ) : null}
       <p className="hint">
         El precio se calcula en el servidor. Si ya estás inscrito en esta competencia con el mismo correo, no se
         permite un segundo cobro.

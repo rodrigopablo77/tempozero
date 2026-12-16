@@ -28,7 +28,7 @@ export default async function TeamInscripcionPage({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ competitionId?: string; error?: string; ok?: string; status?: string; registrationId?: string }>;
+  searchParams: Promise<{ competitionId?: string; error?: string; ok?: string; status?: string; registrationId?: string; registrationIds?: string }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
@@ -68,7 +68,7 @@ export default async function TeamInscripcionPage({
     }
     const registrationId = result.registrationIds[0] ?? "";
     redirect(
-      `/eventos/${eventId}/inscripcion/team?ok=1&status=${encodeURIComponent(result.status)}&registrationId=${encodeURIComponent(registrationId)}`,
+      `/eventos/${eventId}/inscripcion/team?ok=1&status=${encodeURIComponent(result.status)}&registrationId=${encodeURIComponent(registrationId)}&registrationIds=${encodeURIComponent(result.registrationIds.join(","))}`,
     );
   }
 
@@ -81,8 +81,11 @@ export default async function TeamInscripcionPage({
             ? "El equipo quedó confirmado."
             : "El equipo quedó pendiente de pago."}
         </p>
-        {query.registrationId ? (
-          <a className="button" href={`/eventos/${eventId}/carta?registrationId=${encodeURIComponent(query.registrationId)}`}>
+        {query.registrationIds || query.registrationId ? (
+          <a
+            className="button"
+            href={`/eventos/${eventId}/carta?${query.registrationIds ? `registrationIds=${encodeURIComponent(query.registrationIds)}` : `registrationId=${encodeURIComponent(query.registrationId ?? "")}`}`}
+          >
             Descargar carta de exoneración (PDF)
           </a>
         ) : null}
@@ -190,7 +193,7 @@ export default async function TeamInscripcionPage({
                     gender: "gender_0",
                   }}
                 />
-                <p className="hint">El PDF usa los datos del evento y del primer integrante capturado.</p>
+                <p className="hint">El PDF incluye a los integrantes capturados en este formulario.</p>
               </div>
               <button type="submit">Inscribir equipo</button>
             </div>

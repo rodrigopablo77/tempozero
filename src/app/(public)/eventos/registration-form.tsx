@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   filterCategoryOptions,
   isCategoryFormField,
@@ -9,7 +9,6 @@ import {
 } from "@/modules/events/category-eligibility";
 import { isMinorBirthDate } from "@/modules/events/minor";
 import { isCategoryFieldLabel, isPhoneFieldLabel } from "@/modules/participants/helpers";
-import { WaiverDownloadButton } from "./waiver-download-button";
 
 type CompetitionOption = {
   id: string;
@@ -40,6 +39,20 @@ type AddOnOption = {
   priceCents: number;
   required: boolean;
   options: string[];
+};
+
+type DraftParticipant = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  gender: string;
+  birthDate: string;
+  guardianName: string;
+  photoKey: string;
+  category: string;
+  fields: Record<string, string>;
+  addOns: Record<string, string>;
+  apparel: Record<string, string>;
 };
 
 type ProfileSuggestion = {
@@ -92,9 +105,23 @@ export function RegistrationForm({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoStatus, setPhotoStatus] = useState<"idle" | "uploading" | "ready" | "error">("idle");
   const [photoError, setPhotoError] = useState("");
+  const [step, setStep] = useState<"participant" | "legal">("participant");
+  const [drafts, setDrafts] = useState<DraftParticipant[]>([]);
+  const [formError, setFormError] = useState("");
+  const [formEpoch, setFormEpoch] = useState(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const skippedFocus = useRef(false);
 
   const categoryReady = Boolean(gender && birthDate);
   const minor = isMinorBirthDate(birthDate);
+
+  useEffect(() => {
+    if (!skippedFocus.current) {
+      skippedFocus.current = true;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [step]);
   const formFields = fields.filter((field) => field.section !== "payment");
   const categoryFields = formFields.filter((field) => isCategoryFormField(field));
   const otherFields = formFields.filter((field) => !isCategoryFormField(field));
@@ -403,12 +430,119 @@ export function RegistrationForm({
     ? categoryFields.map((field) => renderField(field)).filter(Boolean)
     : [];
 
+  function readDraft(form: HTMLFormElement): DraftParticipant | null {
+    if (!form.reportValidity()) return null;
+    const data = new FormData(form);
+    const next: DraftParticipant = {
+      email: String(data.get("email") ?? "").trim(),
+      firstName: String(data.get("firstName") ?? "").trim(),
+      lastName: String(data.get("lastName") ?? "").trim(),
+      gender: String(data.get("gender") ?? "").trim(),
+      birthDate: String(data.get("birthDate") ?? "").trim(),
+      guardianName: String(data.get("guardianName") ?? "").trim(),
+      photoKey,
+      category: "",
+      fields: {},
+      addOns: {},
+      apparel: {},
+    };
+    if (isMinorBirthDate(next.birthDate) && !next.guardianName) {
+      setFormError("El participante es menor de edad. Indica el nombre del padre o tutor.");
+      return null;
+    }
+    for (const [key, value] of data.entries()) {
+      const text = String(value);
+      if (key.startsWith("field_")) next.fields[key.slice("field_".length)] = text;
+      if (key.startsWith("addon_")) next.addOns[key.slice("addon_".length)] = text;
+      if (key.startsWith("apparel_")) next.apparel[key.slice("apparel_".length)] = text;
+    }
+    next.category = categoryFields.map((field) => next.fields[field.id]?.trim()).find(Boolean) ?? "";
+    setFormError("");
+    return next;
+  }
+
+  function clearPerson() {
+    setEmail("");
+    setFirstName("");
+    setLastName("");
+    setGender("");
+    setBirthDate("");
+    setFieldValues({});
+    setPhotoKey("");
+    setPhotoPreview(null);
+    setPhotoStatus("idle");
+    setPhotoError("");
+    setFileStatus({});
+    setFileErrors({});
+    setSuggestions([]);
+    setLookupHint("");
+    setFormEpoch((value) => value + 1);
+  }
+
+  function addParticipant(form: HTMLFormElement) {
+    const draft = readDraft(form);
+    if (!draft) return;
+    setDrafts((current) => [...current, draft]);
+    clearPerson();
+  }
+
+  function continueToLegal(form: HTMLFormElement) {
+    const currentBlank = !email.trim() && !firstName.trim() && !lastName.trim();
+    if (currentBlank && drafts.length > 0) {
+      setFormError("");
+      setStep("legal");
+      return;
+    }
+    const draft = readDraft(form);
+    if (!draft) return;
+    setDrafts((current) => [...current, draft]);
+    clearPerson();
+    setStep("legal");
+  }
+
+  async function downloadDrafts() {
+    const response = await fetch(`/eventos/${eventId}/carta`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ competitionId: selectedCompetitionId, participants: drafts }),
+    });
+    if (!response.ok) {
+      setFormError("No se pudo generar la carta.");
+      return;
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener");
+  }
+
   return (
-    <form action={action} className="stack register-form">
+    <form
+      action={action}
+      className="stack register-form"
+      onSubmit={(event) => {
+        if (step !== "legal") {
+          event.preventDefault();
+          continueToLegal(event.currentTarget);
+        }
+      }}
+    >
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="photoKey" value={photoKey} />
+      <input type="hidden" name="competitionId" value={selectedCompetitionId} />
+      <input type="hidden" name="participantsJson" value={step === "legal" ? JSON.stringify(drafts) : ""} />
 
-      <div className="register-grid">
+      <nav aria-label="Progreso de la inscripción">
+        <ol className="progress-tracker">
+          <li aria-current={step === "participant" ? "step" : undefined}>1. Participante</li>
+          <li aria-current={step === "legal" ? "step" : undefined}>2. Carta y aceptación</li>
+        </ol>
+      </nav>
+
+      {step === "participant" ? (
+      <div className="register-grid" key={formEpoch}>
+      <h2 ref={headingRef} tabIndex={-1} className="full">
+        Datos del participante
+      </h2>
         <label className="full">
           Competencia
           <select
@@ -633,7 +767,59 @@ export function RegistrationForm({
           </section>
         ) : null}
 
-        <label className="switch-row full">
+        {drafts.length > 0 ? (
+          <ul className="full">
+            {drafts.map((draft, index) => (
+              <li key={`${draft.email}-${index}`}>
+                {draft.firstName} {draft.lastName}
+                {isMinorBirthDate(draft.birthDate) ? " · menor" : ""}
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => setDrafts((current) => current.filter((_, item) => item !== index))}
+                >
+                  Quitar
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {formError ? <p className="error full">{formError}</p> : null}
+        <div className="register-actions full">
+          <button
+            type="button"
+            className="ghost"
+            enterKeyHint="next"
+            disabled={photoStatus === "uploading" || uploadingFiles}
+            onClick={(event) => addParticipant(event.currentTarget.form!)}
+          >
+            Agregar participante
+          </button>
+          <button
+            type="button"
+            enterKeyHint="next"
+            disabled={photoStatus === "uploading" || uploadingFiles}
+            onClick={(event) => continueToLegal(event.currentTarget.form!)}
+          >
+            Continuar
+          </button>
+        </div>
+      </div>
+      ) : (
+      <div className="stack">
+        <h2 ref={headingRef} tabIndex={-1}>
+          Carta y aceptación
+        </h2>
+        <p className="lede">Estos datos quedan en la carta de exoneración.</p>
+        <ul>
+          {drafts.map((draft, index) => (
+            <li key={`${draft.email}-${index}`}>
+              {draft.firstName} {draft.lastName} · {draft.email}
+              {draft.guardianName ? ` · Tutor: ${draft.guardianName}` : ""}
+            </li>
+          ))}
+        </ul>
+        <label className="switch-row">
           <input name="acceptedTerms" type="checkbox" required />
           Acepto los{" "}
           <Link href="/terminos" target="_blank">
@@ -644,26 +830,24 @@ export function RegistrationForm({
             aviso de privacidad
           </Link>
         </label>
-        <label className="switch-row full">
+        <label className="switch-row">
           <input name="acceptedWaiver" type="checkbox" required />
           Acepto la carta de exoneración
         </label>
-
-        <div className="register-actions full">
-          <div className="stack">
-            <WaiverDownloadButton
-              eventId={eventId}
-              categoryFieldIds={categoryFields.map((field) => field.id)}
-            />
-            <p className="hint">
-              El PDF usa los datos del evento y los que llevas capturados en este formulario.
-            </p>
-          </div>
-          <button type="submit" disabled={photoStatus === "uploading" || uploadingFiles}>
-            {photoStatus === "uploading" || uploadingFiles ? "Subiendo archivos…" : "Enviar inscripción"}
+        <div className="register-actions">
+          <button type="button" className="ghost" onClick={() => void downloadDrafts()}>
+            Descargar carta de exoneración (PDF)
+          </button>
+          <button type="button" className="ghost" enterKeyHint="previous" onClick={() => setStep("participant")}>
+            Volver
+          </button>
+          <button type="submit" enterKeyHint="done" disabled={drafts.length === 0}>
+            Enviar inscripción
           </button>
         </div>
+        {formError ? <p className="error">{formError}</p> : null}
       </div>
+      )}
     </form>
   );
 }
