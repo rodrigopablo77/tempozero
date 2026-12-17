@@ -47,8 +47,11 @@ export async function nextBibNumber(input: {
   return max + 1;
 }
 
-/** Única escritura de folio. La llama el evento gratuito o el pago aprobado (feature 004). */
-export async function assignBib(registrationId: string): Promise<ActionResult<{ bib: string }>> {
+/** Única escritura de folio. La llama el evento gratuito, el pago aprobado o la carga manual. */
+export async function assignBib(
+  registrationId: string,
+  options?: { force?: boolean },
+): Promise<ActionResult<{ bib: string }>> {
   const db = getDb();
 
   return db.transaction(async (tx) => {
@@ -72,7 +75,9 @@ export async function assignBib(registrationId: string): Promise<ActionResult<{ 
 
     const [event] = await tx.select().from(events).where(eq(events.id, competition.eventId)).limit(1);
     if (!event) return { ok: false, message: "No se encontró el evento." };
-    if (!event.autoAssignBib) return { ok: false, message: "La asignación automática de folio está apagada." };
+    if (!event.autoAssignBib && !options?.force) {
+      return { ok: false, message: "La asignación automática de folio está apagada." };
+    }
 
     await tx.execute(sql`select id from "event" where id = ${event.id} for update`);
 

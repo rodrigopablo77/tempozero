@@ -8,6 +8,7 @@ import { GENDER_ANSWER_KEY, isCategoryFormField } from "@/modules/events/categor
 import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
 import { listRegistrationAddOns } from "@/modules/events/add-ons";
 import {
+  createManualRegistration,
   getEventRegistration,
   listEventRegistrations,
   resendRegistrationConfirmation,
@@ -15,6 +16,7 @@ import {
 } from "@/modules/events/register";
 import type { DocumentType, ParticipantGender } from "@/modules/events/types";
 import { EventNav } from "../../event-nav";
+import { ManualParticipantForm } from "../../manual-participant-form";
 
 function statusLabel(status: string) {
   if (status === "confirmed") return "Confirmada";
@@ -66,6 +68,30 @@ export default async function EventParticipantsPage({
     : [];
   const editingAddOns = editing ? await listRegistrationAddOns(editing.id) : [];
   const categoryFields = formFields.filter((field) => isCategoryFormField(field));
+
+  async function createManual(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
+    const categoryRaw = String(formData.get("category") ?? "");
+    const splitAt = categoryRaw.indexOf("::");
+    const result = await createManualRegistration({
+      eventId: id,
+      organizationId: current.organizationId,
+      competitionId: String(formData.get("competitionId") ?? ""),
+      email: String(formData.get("email") ?? ""),
+      firstName: String(formData.get("firstName") ?? ""),
+      lastName: String(formData.get("lastName") ?? ""),
+      birthDate: String(formData.get("birthDate") ?? ""),
+      gender: String(formData.get("gender") ?? "") as ParticipantGender,
+      categoryFieldId: splitAt > 0 ? categoryRaw.slice(0, splitAt) : undefined,
+      categoryValue: splitAt > 0 ? categoryRaw.slice(splitAt + 2) : undefined,
+    });
+    if (!result.ok) {
+      redirect(`/admin/events/${id}/participantes?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect(`/admin/events/${id}/participantes?saved=1`);
+  }
 
   async function save(formData: FormData) {
     "use server";
@@ -142,6 +168,25 @@ export default async function EventParticipantsPage({
       {query.saved ? <p className="notice">Cambios guardados.</p> : null}
       {query.mailed ? <p className="notice">Correo de confirmación reenviado.</p> : null}
       {query.edit && !editing ? <p className="error">No se encontró la inscripción a editar.</p> : null}
+
+      {canEdit ? (
+        <section className="card stack">
+          <h2>Carga manual</h2>
+          <p className="hint">
+            El estado queda en pagada y el folio es el consecutivo inmediato. No se puede elegir el folio.
+          </p>
+          <ManualParticipantForm
+            action={createManual}
+            competitions={competitions.map((competition) => ({
+              id: competition.id,
+              name: competition.name,
+              categories: fieldsForCompetition(formFields, competition.id)
+                .filter((field) => isCategoryFormField(field))
+                .flatMap((field) => field.options.map((value) => ({ fieldId: field.id, value }))),
+            }))}
+          />
+        </section>
+      ) : null}
 
       <section className="card">
         {rows.length === 0 ? (

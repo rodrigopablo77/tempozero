@@ -15,6 +15,7 @@ import {
 } from "@/modules/events/included-items";
 import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { registerParticipant } from "@/modules/events/register";
+import { listEnabledEventMethods } from "@/modules/payments/totals";
 import type { ParticipantGender } from "@/modules/events/types";
 import { RegistrationForm } from "../../registration-form";
 
@@ -60,7 +61,10 @@ export default async function InscripcionPage({
     ? fieldsForCompetition(await listFormFields(eventId), selected.id)
     : [];
   const fields = scopedFields.filter((field) => field.section !== "payment");
-  const paymentFields = scopedFields.filter((field) => field.section === "payment");
+  const transferEnabled = (await listEnabledEventMethods(eventId)).includes("transfer");
+  const paymentFields = transferEnabled
+    ? scopedFields.filter((field) => field.section === "payment")
+    : [];
   const addOns = selected
     ? visibleAddOnsForCompetition(await listAddOns(eventId), selected.id)
     : [];
@@ -283,7 +287,7 @@ export default async function InscripcionPage({
             options: field.options,
             section: field.section,
           }))}
-          paymentHtml={event.paymentHtml}
+          paymentHtml={transferEnabled ? event.paymentHtml : null}
           addOns={addOns.map((addOn) => ({
             id: addOn.id,
             name: addOn.name,

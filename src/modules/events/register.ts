@@ -257,6 +257,104 @@ export async function registerParticipant(
   }
 }
 
+/** Carga manual: queda pagada y recibe el folio consecutivo (el usuario no lo elige). */
+export async function createManualRegistration(input: {
+  eventId: string;
+  organizationId: string;
+  competitionId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  gender: ParticipantGender;
+  categoryFieldId?: string;
+  categoryValue?: string;
+}): Promise<ActionResult<{ registrationId: string; bib: string | null }>> {
+  const participant = parseParticipant({
+    email: input.email,
+    firstName: input.firstName,
+    lastName: input.lastName,
+    birthDate: input.birthDate,
+    gender: input.gender,
+    documentType: "other",
+    documentNumber: "",
+    answers: {},
+  });
+  if (!participant.ok) return participant;
+
+  const db = getDb();
+  const [event] = await db.select().from(events).where(eq(events.id, input.eventId)).limit(1);
+  if (!event || event.organizationId !== input.organizationId) {
+    return { ok: false, message: "No se encontró el evento." };
+  }
+  const [competition] = await db
+    .select()
+    .from(competitions)
+    .where(and(eq(competitions.id, input.competitionId), eq(competitions.eventId, input.eventId)))
+    .limit(1);
+  if (!competition) return { ok: false, message: "No se encontró la competencia." };
+
+  const answers: Record<string, unknown> = { [GENDER_ANSWER_KEY]: participant.gender };
+  if (input.categoryFieldId && input.categoryValue?.trim()) {
+    const fields = fieldsForCompetition(await listFormFields(input.eventId), input.competitionId);
+    const field = fields.find((item) => item.id === input.categoryFieldId);
+    if (!field) return { ok: false, message: "La categoría no corresponde a esta competencia." };
+    if (field.options.length > 0 && !field.options.includes(input.categoryValue)) {
+      return { ok: false, message: "La categoría elegida no está disponible." };
+    }
+    answers[field.id] = input.categoryValue.trim();
+  }
+
+  try {
+    const created = await db.transaction(async (tx) => {
+      await tx.execute(sql`select id from "competition" where id = ${competition.id} for update`);
+      const [duplicate] = await tx
+        .select({ id: registrations.id })
+        .from(registrations)
+        .where(
+          and(
+            eq(registrations.competitionId, competition.id),
+            eq(registrations.email, participant.email),
+            ne(registrations.status, "cancelled"),
+          ),
+        )
+        .limit(1);
+      if (duplicate) throw new Error("DUPLICATE");
+      const used = await countActiveRegistrations(tx, competition.id);
+      if (!capacityAvailable(competition.capacity, used)) throw new Error("FULL");
+      const [row] = await tx
+        .insert(registrations)
+        .values({
+          competitionId: competition.id,
+          email: participant.email,
+          firstName: participant.firstName,
+          lastName: participant.lastName,
+          birthDate: new Date(`${participant.birthDate}T12:00:00`),
+          documentType: "other",
+          documentNumber: "",
+          status: "confirmed",
+          origin: "manual",
+          answers,
+          acceptedTermsAt: new Date(),
+          acceptedWaiverAt: new Date(),
+        })
+        .returning({ id: registrations.id });
+      if (!row) throw new Error("INSERT_FAILED");
+      return row;
+    });
+
+    const assigned = await assignBib(created.id, { force: true });
+    return { ok: true, registrationId: created.id, bib: assigned.ok ? assigned.bib : null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "DUPLICATE") {
+      return { ok: false, message: "Ese correo ya tiene una inscripción activa en la competencia." };
+    }
+    if (message === "FULL") return { ok: false, message: "Esta competencia ya no tiene cupo." };
+    return { ok: false, message: "No se pudo guardar el participante." };
+  }
+}
+
 export async function listEventRegistrations(eventId: string, organizationId: string) {
   const db = getDb();
   const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);

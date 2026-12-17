@@ -14,6 +14,7 @@ describe("rol organizador", () => {
     expect(isOrganizerBlockedSection("/admin/organizer/events")).toBe(false);
     expect(isOrganizerBlockedSection("/admin/events/123")).toBe(false);
     expect(isOrganizerBlockedSection("/admin/coupons")).toBe(false);
+    expect(isOrganizerBlockedSection("/admin/import-export")).toBe(false);
     expect(isOrganizerBlockedSection("/admin")).toBe(false);
   });
 });
