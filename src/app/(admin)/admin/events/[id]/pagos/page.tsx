@@ -76,6 +76,12 @@ export default async function EventPaymentsPage({
     }
     const owned = await getOwnedEvent(id, current.organizationId);
     if (!owned) redirect("/admin/events");
+    const methods = await listEnabledEventMethods(id);
+    if (!methods.includes("transfer")) {
+      redirect(
+        `/admin/events/${id}/pagos?error=${encodeURIComponent("Activa Transferencia / instrucciones HTML para editar el texto de pagos.")}`,
+      );
+    }
     const paymentHtml = String(formData.get("paymentHtml") ?? "").trim() || null;
     const db = getDb();
     await db.update(events).set({ paymentHtml }).where(eq(events.id, id));
@@ -168,7 +174,11 @@ export default async function EventPaymentsPage({
 
       {canEdit ? (
         <section className="card">
-          <PaymentHtmlForm action={saveHtml} defaultValue={event.paymentHtml ?? ""} />
+          <PaymentHtmlForm
+            action={saveHtml}
+            defaultValue={event.paymentHtml ?? ""}
+            disabled={!enabledMethods.includes("transfer")}
+          />
         </section>
       ) : event.paymentHtml ? (
         <section className="card" dangerouslySetInnerHTML={{ __html: event.paymentHtml }} />
