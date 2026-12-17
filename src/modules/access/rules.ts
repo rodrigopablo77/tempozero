@@ -38,6 +38,12 @@ export function canManageOrgContent(role: OrgRole | null | undefined): boolean {
 /** Organizador: solo Eventos/Cupones organizador, sus destinos y perfil. */
 export function isOrganizerBlockedSection(pathname: string): boolean {
   if (!pathname || pathname === "/admin" || pathname === "/admin/elegir") return false;
-  const allowed = ["/admin/organizer", "/admin/profile", "/admin/events", "/admin/coupons"];
+  const allowed = [
+    "/admin/organizer",
+    "/admin/profile",
+    "/admin/events",
+    "/admin/coupons",
+    "/admin/import-export",
+  ];
   return !allowed.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }

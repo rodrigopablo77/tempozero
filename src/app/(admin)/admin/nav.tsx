@@ -7,7 +7,7 @@ import type { OrgRole } from "@/modules/access/rules";
 const items: Array<{ href: string; label: string; paid?: boolean; roles: OrgRole[] }> = [
   { href: "/admin", label: "Panel", roles: ["admin"] },
   { href: "/admin/contacts", label: "Contactos", roles: ["admin"] },
-  { href: "/admin/import-export", label: "Import / Export", roles: ["admin"] },
+  { href: "/admin/import-export", label: "Import / Export", roles: ["admin", "organizer"] },
   { href: "/admin/events", label: "Eventos Admin", roles: ["admin"] },
   { href: "/admin/coupons", label: "Cupones Admin", roles: ["admin"] },
   {
