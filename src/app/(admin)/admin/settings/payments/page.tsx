@@ -87,7 +87,7 @@ export default async function PaymentsSettingsPage({
           <p>
             {stripeReady
               ? "Stripe de plataforma está listo. Los cobros usan la clave del entorno. Actívalo en los medios de cada evento."
-              : "Configura STRIPE_SECRET_KEY en el entorno para habilitar Stripe."}
+              : "Configura STRIPE_SECRET_KEY (sandbox) o STRIPE_SECRET_KEY_LIVE (producción, integración de Vercel) para habilitar Stripe."}
           </p>
         </section>
       </div>

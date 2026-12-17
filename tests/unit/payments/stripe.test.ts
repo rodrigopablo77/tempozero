@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { CheckoutInput } from "@/modules/payments/domain/types";
 import { createStripeCheckout, getStripePayment } from "@/modules/payments/providers/stripe/checkout";
+import { readStripeSecretKey, readStripeWebhookSecret } from "@/modules/payments/providers/stripe/client";
 import { stripeSignatureValid } from "@/modules/payments/providers/stripe/webhook";
 
 const checkoutInput: CheckoutInput = {
@@ -59,6 +60,26 @@ describe("stripe", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+
+  it("usa la clave live de Vercel en producción y la de sandbox fuera", () => {
+    expect(
+      readStripeSecretKey({
+        VERCEL_ENV: "production",
+        STRIPE_SECRET_KEY_LIVE: "sk_live_example",
+        STRIPE_SECRET_KEY: "sk_test_example",
+      }),
+    ).toBe("sk_live_example");
+    expect(
+      readStripeSecretKey({
+        VERCEL_ENV: "preview",
+        STRIPE_SECRET_KEY_LIVE: "sk_live_example",
+        STRIPE_SECRET_KEY: "sk_test_example",
+      }),
+    ).toBe("sk_test_example");
+    expect(readStripeWebhookSecret({ VERCEL_ENV: "production", STRIPE_WEBHOOK_SECRET_LIVE: "whsec_live" })).toBe(
+      "whsec_live",
+    );
   });
 
   it("acepta la firma del webhook y rechaza una alterada", () => {

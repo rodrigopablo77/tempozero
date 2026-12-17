@@ -60,6 +60,12 @@ export async function sendHtmlEmail(input: {
 }
 
 export function appUrl(path: string): string {
-  const base = process.env.APP_URL ?? "http://localhost:3000";
-  return `${base.replace(/\/$/, "")}${path}`;
+  const configured = process.env.APP_URL?.trim() || process.env.URL?.trim();
+  const vercelHost =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() || process.env.VERCEL_URL?.trim() || "";
+  const base =
+    configured ||
+    (vercelHost ? `https://${vercelHost.replace(/^https?:\/\//, "")}` : "http://localhost:3000");
+  const suffix = path.startsWith("/") ? path : `/${path}`;
+  return `${base.replace(/\/$/, "")}${suffix}`;
 }
