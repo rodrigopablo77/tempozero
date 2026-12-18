@@ -11,6 +11,7 @@ import {
 import { organizations } from "./access";
 
 export type EventSponsor = {
+  id?: string;
   name: string;
   url: string;
   imageDataUrl: string;

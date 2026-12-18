@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { events, type EventBranding, type EventSponsor } from "@/db/schema/events";
-import { MAX_SPONSORS } from "@/modules/events/branding-shared";
+import {
+  createSponsorId,
+  MAX_SPONSOR_IMAGE_BYTES,
+  MAX_SPONSORS,
+  SPONSOR_IMAGE_TYPES,
+} from "@/modules/events/branding-shared";
 import type { ActionResult } from "@/modules/events/types";
 
 export { MAX_SPONSORS } from "@/modules/events/branding-shared";
@@ -35,15 +40,22 @@ export type ResolvedEventBranding = {
 };
 
 export function resolveEventBranding(raw: EventBranding | null | undefined): ResolvedEventBranding {
+  const seenIds = new Set<string>();
   const sponsors = Array.isArray(raw?.sponsors)
     ? raw!.sponsors
         .filter((row) => row && typeof row === "object" && String(row.imageDataUrl ?? "").trim())
         .slice(0, MAX_SPONSORS)
-        .map((row) => ({
-          name: String(row.name ?? "").trim(),
-          url: String(row.url ?? "").trim(),
-          imageDataUrl: String(row.imageDataUrl ?? "").trim(),
-        }))
+        .map((row) => {
+          const rawId = String(row.id ?? "").trim();
+          const id = rawId && !seenIds.has(rawId) ? rawId : createSponsorId();
+          seenIds.add(id);
+          return {
+            id,
+            name: String(row.name ?? "").trim(),
+            url: String(row.url ?? "").trim(),
+            imageDataUrl: String(row.imageDataUrl ?? "").trim(),
+          };
+        })
     : [];
 
   return {
@@ -91,15 +103,16 @@ export async function saveEventBranding(
     ? Math.min(Math.max(Math.trunc(sponsorCountRaw), 0), MAX_SPONSORS)
     : MAX_SPONSORS;
   const sponsors: EventSponsor[] = [];
+  const seenIds = new Set<string>();
   for (let i = 0; i < sponsorCount; i += 1) {
     const file = formData.get(`sponsorImage_${i}`);
     let imageDataUrl = String(formData.get(`sponsorImageExisting_${i}`) ?? "").trim();
     if (file instanceof File && file.size > 0) {
-      if (file.size > 2 * 1024 * 1024) {
+      if (file.size > MAX_SPONSOR_IMAGE_BYTES) {
         return { ok: false, message: `La imagen del patrocinador ${i + 1} supera 2 MB.` };
       }
       const type = file.type;
-      if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type)) {
+      if (!SPONSOR_IMAGE_TYPES.includes(type as (typeof SPONSOR_IMAGE_TYPES)[number])) {
         return { ok: false, message: "Usa JPG, PNG, WebP o GIF en patrocinadores." };
       }
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -108,7 +121,10 @@ export async function saveEventBranding(
     const name = String(formData.get(`sponsorName_${i}`) ?? "").trim();
     const url = String(formData.get(`sponsorUrl_${i}`) ?? "").trim();
     if (!imageDataUrl) continue;
-    sponsors.push({ name, url, imageDataUrl });
+    const rawId = String(formData.get(`sponsorId_${i}`) ?? "").trim();
+    const id = rawId && !seenIds.has(rawId) ? rawId : createSponsorId();
+    seenIds.add(id);
+    sponsors.push({ id, name, url, imageDataUrl });
   }
 
   const branding: EventBranding = {

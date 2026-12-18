@@ -1,39 +1,113 @@
 "use client";
 
-import { useState } from "react";
-import { MAX_SPONSORS, type EventSponsorDraft } from "@/modules/events/branding-shared";
+import { useRef, useState } from "react";
+import {
+  createSponsorId,
+  MAX_SPONSOR_IMAGE_BYTES,
+  MAX_SPONSORS,
+  SPONSOR_IMAGE_TYPES,
+  type EventSponsorDraft,
+} from "@/modules/events/branding-shared";
 
 type DraftSponsor = {
-  key: string;
+  id: string;
   name: string;
   url: string;
   imageDataUrl: string;
 };
 
 function toDraft(sponsors: EventSponsorDraft[]): DraftSponsor[] {
-  return sponsors.map((sponsor, index) => ({
-    key: `existing-${index}`,
+  return sponsors.map((sponsor) => ({
+    id: sponsor.id?.trim() || createSponsorId(),
     name: sponsor.name,
     url: sponsor.url,
     imageDataUrl: sponsor.imageDataUrl,
   }));
 }
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventSponsorDraft[] }) {
   const [rows, setRows] = useState<DraftSponsor[]>(() =>
     initialSponsors.length > 0 ? toDraft(initialSponsors) : [],
   );
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  const bulkInputRef = useRef<HTMLInputElement>(null);
 
   function addRow() {
     if (rows.length >= MAX_SPONSORS) return;
+    setBulkMessage(null);
     setRows((current) => [
       ...current,
-      { key: `new-${crypto.randomUUID()}`, name: "", url: "", imageDataUrl: "" },
+      { id: createSponsorId(), name: "", url: "", imageDataUrl: "" },
     ]);
   }
 
-  function removeRow(key: string) {
-    setRows((current) => current.filter((row) => row.key !== key));
+  function removeRow(id: string) {
+    setRows((current) => current.filter((row) => row.id !== id));
+  }
+
+  async function handleBulkFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (files.length === 0) return;
+
+    const available = MAX_SPONSORS - rows.length;
+    if (available <= 0) {
+      setBulkMessage(`Ya alcanzaste el máximo de ${MAX_SPONSORS} patrocinadores.`);
+      return;
+    }
+
+    const accepted: DraftSponsor[] = [];
+    let skipped = 0;
+
+    for (const file of files) {
+      if (accepted.length >= available) {
+        skipped += 1;
+        continue;
+      }
+      if (
+        !SPONSOR_IMAGE_TYPES.includes(file.type as (typeof SPONSOR_IMAGE_TYPES)[number]) ||
+        file.size > MAX_SPONSOR_IMAGE_BYTES
+      ) {
+        skipped += 1;
+        continue;
+      }
+      try {
+        const imageDataUrl = await readFileAsDataUrl(file);
+        if (!imageDataUrl) {
+          skipped += 1;
+          continue;
+        }
+        accepted.push({
+          id: createSponsorId(),
+          name: "",
+          url: "",
+          imageDataUrl,
+        });
+      } catch {
+        skipped += 1;
+      }
+    }
+
+    if (accepted.length > 0) {
+      setRows((current) => [...current, ...accepted].slice(0, MAX_SPONSORS));
+    }
+
+    if (skipped > 0) {
+      setBulkMessage(
+        `Se agregaron ${accepted.length} logotipo(s). Se omitieron ${skipped} (formato no permitido, mayores a 2 MB o por superar el límite de ${MAX_SPONSORS}).`,
+      );
+    } else {
+      setBulkMessage(`Se agregaron ${accepted.length} logotipo(s). Completa sus datos y guarda los cambios.`);
+    }
   }
 
   return (
@@ -43,15 +117,28 @@ export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventS
         {MAX_SPONSORS}.
       </p>
       <input type="hidden" name="sponsorCount" value={rows.length} />
+      <input
+        ref={bulkInputRef}
+        type="file"
+        multiple
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        style={{ display: "none" }}
+        onChange={handleBulkFiles}
+      />
+      {bulkMessage ? <p className="hint">{bulkMessage}</p> : null}
       <div className="sponsor-grid">
         {rows.map((row, index) => (
-          <div key={row.key} className="stack card" style={{ padding: 12 }}>
+          <div key={row.id} className="stack card" style={{ padding: 12 }}>
             <div className="inline-actions" style={{ justifyContent: "space-between" }}>
               <p className="hint">Patrocinador {index + 1}</p>
-              <button type="button" className="ghost" onClick={() => removeRow(row.key)}>
+              <button type="button" className="ghost" onClick={() => removeRow(row.id)}>
                 Eliminar
               </button>
             </div>
+            <p className="hint" style={{ fontSize: 12, wordBreak: "break-all" }}>
+              ID: {row.id}
+            </p>
+            <input type="hidden" name={`sponsorId_${index}`} value={row.id} />
             {row.imageDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={row.imageDataUrl} alt="" style={{ maxWidth: "100%", maxHeight: 72 }} />
@@ -73,7 +160,7 @@ export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventS
                 onChange={(event) => {
                   const value = event.target.value;
                   setRows((current) =>
-                    current.map((item) => (item.key === row.key ? { ...item, name: value } : item)),
+                    current.map((item) => (item.id === row.id ? { ...item, name: value } : item)),
                   );
                 }}
               />
@@ -88,7 +175,7 @@ export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventS
                 onChange={(event) => {
                   const value = event.target.value;
                   setRows((current) =>
-                    current.map((item) => (item.key === row.key ? { ...item, url: value } : item)),
+                    current.map((item) => (item.id === row.id ? { ...item, url: value } : item)),
                   );
                 }}
               />
@@ -97,9 +184,19 @@ export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventS
         ))}
       </div>
       {rows.length === 0 ? <p className="empty">Aún no hay patrocinadores. Agrega el primero.</p> : null}
-      <button type="button" className="ghost" onClick={addRow} disabled={rows.length >= MAX_SPONSORS}>
-        Agregar patrocinador
-      </button>
+      <div className="inline-actions">
+        <button type="button" className="ghost" onClick={addRow} disabled={rows.length >= MAX_SPONSORS}>
+          Agregar patrocinador
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => bulkInputRef.current?.click()}
+          disabled={rows.length >= MAX_SPONSORS}
+        >
+          Carga masiva de patrocinadores
+        </button>
+      </div>
     </div>
   );
 }

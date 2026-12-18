@@ -20,5 +20,21 @@ describe("event branding", () => {
     expect(resolved.primaryColor).toBe("#112233");
     expect(resolved.sponsors).toHaveLength(1);
     expect(resolved.sponsors[0]?.name).toBe("A");
+    expect(resolved.sponsors[0]?.id).toMatch(/^sp_/);
+  });
+
+  it("conserva ids únicos y reemplaza duplicados o faltantes", () => {
+    const resolved = resolveEventBranding({
+      sponsors: [
+        { id: "sp_keep", name: "Uno", url: "", imageDataUrl: "data:image/png;base64,a" },
+        { id: "sp_keep", name: "Dos", url: "", imageDataUrl: "data:image/png;base64,b" },
+        { name: "Tres", url: "", imageDataUrl: "data:image/png;base64,c" },
+      ],
+    });
+    expect(resolved.sponsors).toHaveLength(3);
+    expect(resolved.sponsors[0]?.id).toBe("sp_keep");
+    expect(resolved.sponsors[1]?.id).not.toBe("sp_keep");
+    expect(resolved.sponsors[2]?.id).toMatch(/^sp_/);
+    expect(new Set(resolved.sponsors.map((s) => s.id)).size).toBe(3);
   });
 });
