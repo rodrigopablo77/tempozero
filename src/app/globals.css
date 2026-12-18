@@ -24,7 +24,8 @@
   --radius: 14px;
   --radius-lg: 18px;
   --focus: 0 0 0 3px rgba(30, 77, 92, 0.25);
-  font-family: var(--font-sans, "Segoe UI"), system-ui, sans-serif;
+  --font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--ink);
   line-height: 1.5;
