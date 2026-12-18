@@ -104,6 +104,10 @@ export default async function EventsPage({
               label="Descripción"
               tall
             />
+            <p className="hint">
+              Si la dejas vacía, se genera una plantilla automática con el nombre, fecha, hora y lugar del evento
+              para que solo la ajustes.
+            </p>
             <label className="switch-row">
               <input name="isFree" type="checkbox" />
               Evento gratuito (confirma sin pago)

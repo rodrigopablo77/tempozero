@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildEventDescriptionTemplate,
   descriptionHtmlForDisplay,
   plainTextToDescriptionHtml,
   sanitizeDescriptionHtml,
@@ -29,5 +30,19 @@ describe("description-html", () => {
 
   it("muestra texto plano legado en la ficha pública", () => {
     expect(descriptionHtmlForDisplay("Línea 1\n\nLínea 2")).toContain("<p>Línea 1</p>");
+  });
+
+  it("genera una plantilla con los datos relevantes del evento", () => {
+    const html = buildEventDescriptionTemplate({
+      name: "Santa Carrera <2026>",
+      eventDate: new Date("2026-12-05T23:00:00Z"),
+      venue: "Unidad Deportiva",
+    });
+    expect(html).toContain("Santa Carrera &lt;2026&gt;");
+    expect(html).toContain("Unidad Deportiva");
+    expect(html).toContain("Detalles del evento");
+    expect(html).toContain("kit de corredor");
+    expect(html).toContain("tempozero.site");
+    expect(sanitizeDescriptionHtml(html)).toContain("Unidad Deportiva");
   });
 });

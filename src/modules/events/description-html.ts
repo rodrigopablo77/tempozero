@@ -80,3 +80,52 @@ export function descriptionHtmlForDisplay(raw: string | null | undefined): strin
   if (!value) return "";
   return sanitizeDescriptionHtml(value);
 }
+
+/** Genera una plantilla HTML inicial con los datos relevantes del evento. */
+export function buildEventDescriptionTemplate(input: {
+  name: string;
+  eventDate: Date;
+  venue: string;
+}): string {
+  const name = escapeHtml(input.name.trim() || "Nuestro evento");
+  const venue = escapeHtml(input.venue.trim() || "Por confirmar");
+  const validDate = !Number.isNaN(input.eventDate.getTime());
+  const dateLabel = validDate
+    ? new Intl.DateTimeFormat("es-MX", {
+        timeZone: "America/Mexico_City",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(input.eventDate)
+    : "Por confirmar";
+  const timeLabel = validDate
+    ? new Intl.DateTimeFormat("es-MX", {
+        timeZone: "America/Mexico_City",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }).format(input.eventDate)
+    : "Por confirmar";
+
+  return [
+    `<p><strong>✨ ¡${name}! 🏃‍♂️</strong></p>`,
+    `<p>¿Listo para vivir esta experiencia con la mejor energía? Ponte los tenis y únete a nosotros. ¡No importa si corres, trotas o caminas: cada zancada cuenta!</p>`,
+    `<p><strong>📍 Detalles del evento:</strong></p>`,
+    `<ul>`,
+    `<li>📅 <strong>Fecha:</strong> ${escapeHtml(dateLabel)}</li>`,
+    `<li>⏰ <strong>Hora de arranque:</strong> ${escapeHtml(timeLabel)}</li>`,
+    `<li>🏟️ <strong>Lugar:</strong> ${venue}</li>`,
+    `<li>🏁 <strong>Distancias:</strong> Agrega aquí tus distancias y categorías</li>`,
+    `</ul>`,
+    `<p><strong>🎒 ¿Qué incluye tu kit de corredor?</strong></p>`,
+    `<ul>`,
+    `<li>👕 Playera conmemorativa</li>`,
+    `<li>🏅 Medalla de finalista</li>`,
+    `<li>🔢 Número de competidor</li>`,
+    `<li>💧 Hidratación en ruta y meta</li>`,
+    `</ul>`,
+    `<p><strong>⚠️ ¡Cupo limitado!</strong></p>`,
+    `<p>Asegura tu lugar hoy mismo y prepárate para disfrutar de un ambiente increíble.</p>`,
+    `<p>👉 ¡Inscríbete ahora en tempozero.site! ✨</p>`,
+  ].join("");
+}

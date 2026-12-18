@@ -1,7 +1,10 @@
 import { and, desc, eq, gte, ilike, lte, ne, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { competitions, events, registrations } from "@/db/schema/events";
-import { sanitizeDescriptionHtml } from "@/modules/events/description-html";
+import {
+  buildEventDescriptionTemplate,
+  sanitizeDescriptionHtml,
+} from "@/modules/events/description-html";
 import type { ActionResult, BibScope, EventStatus } from "@/modules/events/types";
 
 export type EventListFilters = {
@@ -56,6 +59,12 @@ export async function createEvent(
     return { ok: false, message: "La fecha del evento no es válida." };
   }
 
+  const sanitizedDescription = sanitizeDescriptionHtml(input.description ?? "");
+  const hasDescriptionText = sanitizedDescription.replace(/<[^>]+>/g, "").trim().length > 0;
+  const description = hasDescriptionText
+    ? sanitizedDescription
+    : buildEventDescriptionTemplate({ name, eventDate: input.eventDate, venue });
+
   const db = getDb();
   const [created] = await db
     .insert(events)
@@ -65,7 +74,7 @@ export async function createEvent(
       venue,
       venueMapsUrl,
       eventDate: input.eventDate,
-      description: sanitizeDescriptionHtml(input.description ?? ""),
+      description,
       noticeHtml: input.noticeHtml ?? null,
       registrationDeadline: input.registrationDeadline ?? null,
       isFree: Boolean(input.isFree),
