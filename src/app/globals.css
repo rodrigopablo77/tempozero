@@ -124,6 +124,23 @@ p {
   box-shadow: var(--shadow-lg);
 }
 
+.sponsor-page-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.16;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(82vw, 44rem);
+}
+
+.register-page.has-sponsor-bg {
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
 .register-form {
   margin: 0;
   padding: 0;

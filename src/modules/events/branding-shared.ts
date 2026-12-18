@@ -14,3 +14,16 @@ export type EventSponsorDraft = {
 export function createSponsorId(): string {
   return `sp_${crypto.randomUUID()}`;
 }
+
+export function sponsorRegistrationPath(eventId: string, sponsorId: string): string {
+  return `/eventos/${encodeURIComponent(eventId)}/inscripcion?sponsor=${encodeURIComponent(sponsorId)}`;
+}
+
+export function findSponsorById<T extends { id?: string }>(
+  sponsors: T[],
+  sponsorId: string | null | undefined,
+): T | null {
+  const needle = String(sponsorId ?? "").trim();
+  if (!needle) return null;
+  return sponsors.find((item) => item.id?.trim() === needle) ?? null;
+}

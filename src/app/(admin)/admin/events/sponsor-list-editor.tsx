@@ -6,6 +6,7 @@ import {
   MAX_SPONSOR_IMAGE_BYTES,
   MAX_SPONSORS,
   SPONSOR_IMAGE_TYPES,
+  sponsorRegistrationPath,
   type EventSponsorDraft,
 } from "@/modules/events/branding-shared";
 
@@ -34,12 +35,34 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventSponsorDraft[] }) {
+export function SponsorListEditor({
+  eventId,
+  baseUrl,
+  initialSponsors,
+}: {
+  eventId: string;
+  baseUrl: string;
+  initialSponsors: EventSponsorDraft[];
+}) {
   const [rows, setRows] = useState<DraftSponsor[]>(() =>
     initialSponsors.length > 0 ? toDraft(initialSponsors) : [],
   );
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const bulkInputRef = useRef<HTMLInputElement>(null);
+  const cleanBase = baseUrl.replace(/\/$/, "");
+
+  async function copySponsorLink(id: string, shareUrl: string) {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === id ? null : current));
+      }, 2000);
+    } catch {
+      // Fallback: user can select and copy directly from the read-only input.
+    }
+  }
 
   function addRow() {
     if (rows.length >= MAX_SPONSORS) return;
@@ -138,6 +161,34 @@ export function SponsorListEditor({ initialSponsors }: { initialSponsors: EventS
             <p className="hint" style={{ fontSize: 12, wordBreak: "break-all" }}>
               ID: {row.id}
             </p>
+            <label>
+              Link de registro con fondo de patrocinador
+              <input
+                type="text"
+                readOnly
+                value={`${cleanBase}${sponsorRegistrationPath(eventId, row.id)}`}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </label>
+            <div className="inline-actions">
+              <button
+                type="button"
+                className="ghost"
+                onClick={() =>
+                  copySponsorLink(row.id, `${cleanBase}${sponsorRegistrationPath(eventId, row.id)}`)
+                }
+              >
+                {copiedId === row.id ? "Link copiado" : "Copiar link"}
+              </button>
+              <a
+                className="hint"
+                href={sponsorRegistrationPath(eventId, row.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir registro
+              </a>
+            </div>
             <input type="hidden" name={`sponsorId_${index}`} value={row.id} />
             {row.imageDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
