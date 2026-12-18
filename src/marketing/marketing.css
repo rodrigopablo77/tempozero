@@ -67,6 +67,8 @@ html[data-theme="dark"] .marketing-root {
 }
 
 .marketing-root {
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-body: "Manrope", sans-serif;
   box-sizing: border-box;
   min-height: 100vh;
   margin: 0;

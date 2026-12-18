@@ -24,7 +24,8 @@
   --radius: 14px;
   --radius-lg: 18px;
   --focus: 0 0 0 3px rgba(30, 77, 92, 0.25);
-  font-family: var(--font-sans, "Segoe UI"), system-ui, sans-serif;
+  --font-sans: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--ink);
   line-height: 1.5;
@@ -122,6 +123,23 @@ p {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+}
+
+.sponsor-page-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.16;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(82vw, 44rem);
+}
+
+.register-page.has-sponsor-bg {
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
 }
 
 .register-form {

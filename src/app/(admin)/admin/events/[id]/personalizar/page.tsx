@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { appUrl } from "@/lib/email";
 import { canManageOrgContent } from "@/modules/access/rules";
 import {
   DEFAULT_EVENT_BRANDING,
@@ -86,7 +87,11 @@ export default async function PersonalizarEventoPage({
 
           <section className="card stack">
             <h2>Sección B — Patrocinadores</h2>
-            <SponsorListEditor initialSponsors={branding.sponsors} />
+            <SponsorListEditor
+              eventId={id}
+              baseUrl={appUrl("")}
+              initialSponsors={branding.sponsors}
+            />
           </section>
 
           <section className="card stack">

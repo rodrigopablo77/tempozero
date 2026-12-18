@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_EVENT_BRANDING, resolveEventBranding } from "@/modules/events/branding";
+import { findSponsorById, sponsorRegistrationPath } from "@/modules/events/branding-shared";
 
 describe("event branding", () => {
   it("usa defaults Tempozero cuando branding vacío", () => {
@@ -36,5 +37,15 @@ describe("event branding", () => {
     expect(resolved.sponsors[1]?.id).not.toBe("sp_keep");
     expect(resolved.sponsors[2]?.id).toMatch(/^sp_/);
     expect(new Set(resolved.sponsors.map((s) => s.id)).size).toBe(3);
+  });
+
+  it("construye el link de registro con el id del patrocinador y lo resuelve", () => {
+    expect(sponsorRegistrationPath("ev-1", "sp_abc")).toBe("/eventos/ev-1/inscripcion?sponsor=sp_abc");
+    const sponsors = [
+      { id: "sp_abc", name: "Marca", url: "", imageDataUrl: "data:image/png;base64,a" },
+    ];
+    expect(findSponsorById(sponsors, "sp_abc")?.name).toBe("Marca");
+    expect(findSponsorById(sponsors, "sp_missing")).toBeNull();
+    expect(findSponsorById(sponsors, undefined)).toBeNull();
   });
 });

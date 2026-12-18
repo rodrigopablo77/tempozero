@@ -5,6 +5,7 @@ import { listAddOns, visibleAddOnsForCompetition } from "@/modules/events/add-on
 import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
+import { findSponsorById } from "@/modules/events/branding-shared";
 import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
 import {
   APPAREL_ANSWER_KEY,
@@ -26,6 +27,7 @@ export default async function InscripcionPage({
   params: Promise<{ eventId: string }>;
   searchParams: Promise<{
     competitionId?: string;
+    sponsor?: string;
     error?: string;
     ok?: string;
     status?: string;
@@ -220,12 +222,22 @@ export default async function InscripcionPage({
   }
 
   const branding = resolveEventBranding(event.branding);
+  const activeSponsor = findSponsorById(branding.sponsors, query.sponsor);
+  const sponsorLogoUrl = activeSponsor?.imageDataUrl || null;
 
   return (
-    <div
-      className={`stack register-page event-theme-${branding.theme}`}
-      style={brandingCssVars(branding)}
-    >
+    <>
+      {sponsorLogoUrl ? (
+        <div
+          className="sponsor-page-backdrop"
+          aria-hidden="true"
+          style={{ backgroundImage: `url("${sponsorLogoUrl}")` }}
+        />
+      ) : null}
+      <div
+        className={`stack register-page event-theme-${branding.theme}${sponsorLogoUrl ? " has-sponsor-bg" : ""}`}
+        style={brandingCssVars(branding)}
+      >
       <header>
         <p className="hint">
           <Link href={`/eventos/${eventId}`}>{event.name}</Link>
@@ -306,5 +318,6 @@ export default async function InscripcionPage({
         </p>
       ) : null}
     </div>
+    </>
   );
 }
