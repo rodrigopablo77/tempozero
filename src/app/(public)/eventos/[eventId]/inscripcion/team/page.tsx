@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LegalIntroLinks } from "@/components/legal-links";
-import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
-import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
+import { registrationIsOpen } from "@/modules/events/crud";
+import {
+  getCachedCompetitions,
+  getCachedPublicEvent,
+  PUBLIC_EVENT_REVALIDATE_SECONDS,
+} from "@/modules/events/public-cache";
 import { registerTeam } from "@/modules/events/teams";
 import type { ParticipantGender, ParticipantInput } from "@/modules/events/types";
 import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { WaiverDownloadButton } from "../../../waiver-download-button";
 import { BirthDateWithGuardian } from "../../../birth-date-with-guardian";
+
+export const revalidate = PUBLIC_EVENT_REVALIDATE_SECONDS;
 
 function memberFromForm(formData: FormData, index: number): ParticipantInput {
   const guardianName = String(formData.get(`guardianName_${index}`) ?? "").trim();
@@ -32,7 +38,7 @@ export default async function TeamInscripcionPage({
 }) {
   const { eventId } = await params;
   const query = await searchParams;
-  const event = await getPublicEvent(eventId);
+  const event = await getCachedPublicEvent(eventId);
   if (!event) notFound();
   if (!registrationIsOpen(event)) {
     return (
@@ -43,7 +49,7 @@ export default async function TeamInscripcionPage({
     );
   }
 
-  const comps = (await listCompetitionsWithAvailability(eventId)).filter((c) => c.mode === "team");
+  const comps = (await getCachedCompetitions(eventId)).filter((c) => c.mode === "team");
   const selectedId = query.competitionId ?? comps[0]?.id ?? "";
   const selected = comps.find((c) => c.id === selectedId) ?? null;
   const slots = selected?.teamMinSize ?? 2;

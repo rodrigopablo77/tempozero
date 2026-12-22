@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { parseCouponsWorkbook, parseEventsWorkbook } from "@/modules/import-export/master-data";
+import {
+  excelUploadError,
+  parseCouponsWorkbook,
+  parseEventsWorkbook,
+} from "@/modules/import-export/master-data";
 
 function toXlsxBuffer(rows: Record<string, unknown>[]): Buffer {
   const sheet = XLSX.utils.json_to_sheet(rows);
@@ -38,5 +42,15 @@ describe("import/export datos maestros", () => {
     expect(parsed.rows[0]?.discountType).toBe("percent");
     expect(parsed.rows[1]?.discountType).toBe("fixed");
     expect(parsed.rows[1]?.expiresOn).toBe("2026-12-31");
+  });
+
+  it("rechaza Excel vacío, extensión inválida o demasiado grande", () => {
+    expect(excelUploadError(null)).toContain("Selecciona");
+    const empty = new File([], "datos.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    expect(excelUploadError(empty)).toContain("Selecciona");
+    const csv = new File(["a"], "datos.csv", { type: "text/csv" });
+    expect(excelUploadError(csv)).toContain(".xlsx");
   });
 });

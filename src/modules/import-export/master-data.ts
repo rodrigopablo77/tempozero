@@ -43,6 +43,28 @@ function readCell(row: Record<string, unknown>, aliases: string[]): string {
   return "";
 }
 
+export function excelUploadError(file: FormDataEntryValue | null): string | null {
+  if (!(file instanceof File) || file.size === 0) {
+    return "Selecciona un archivo Excel (.xlsx).";
+  }
+  const name = file.name.toLowerCase();
+  if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
+    return "El archivo debe ser .xlsx o .xls.";
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    return "El archivo no puede superar 8 MB.";
+  }
+  return null;
+}
+
+export async function excelBufferFromForm(
+  file: FormDataEntryValue | null,
+): Promise<{ ok: true; buffer: Buffer } | { ok: false; message: string }> {
+  const error = excelUploadError(file);
+  if (error) return { ok: false, message: error };
+  return { ok: true, buffer: Buffer.from(await (file as File).arrayBuffer()) };
+}
+
 function parseBoolCell(raw: string): boolean {
   const value = normalizeHeader(raw);
   return value === "si" || value === "yes" || value === "true" || value === "1";

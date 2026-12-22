@@ -1,18 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
-import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
-import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { eventBannerPath } from "@/modules/events/event-image";
 import { descriptionHtmlForDisplay } from "@/modules/events/description-html";
 import { includedItemLabels } from "@/modules/events/included-items";
+import {
+  getCachedCompetitions,
+  getCachedPublicEvent,
+  PUBLIC_EVENT_REVALIDATE_SECONDS,
+} from "@/modules/events/public-cache";
+import { registrationIsOpen } from "@/modules/events/crud";
 import { EventSponsorsAndFooter } from "../event-branding-blocks";
+
+export const revalidate = PUBLIC_EVENT_REVALIDATE_SECONDS;
+
+function formatEventDateTimeMx(value: Date) {
+  return value.toLocaleString("es-MX", { timeZone: "America/Mexico_City" });
+}
 
 export default async function PublicEventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  const event = await getPublicEvent(eventId);
+  const event = await getCachedPublicEvent(eventId);
   if (!event) notFound();
-  const comps = await listCompetitionsWithAvailability(eventId);
+  const comps = await getCachedCompetitions(eventId);
   const open = registrationIsOpen(event);
   const bannerSrc = eventBannerPath(eventId, event.imageKey);
   const branding = resolveEventBranding(event.branding);
@@ -24,10 +34,17 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
     >
       {bannerSrc ? (
         <div className="event-banner-frame">
-          <img className="event-banner" src={bannerSrc} alt={`Banner de ${event.name}`} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="event-banner"
+            src={bannerSrc}
+            alt={`Banner de ${event.name}`}
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
       ) : null}
-      <div className="stack auth-card">
+      <article className="stack event-public-body">
         <header>
           <h1>{event.name}</h1>
           {event.description?.trim() ? (
@@ -41,8 +58,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
         </header>
         <section className="card">
           <p>
-            <strong>📅 Fecha:</strong>{" "}
-            {event.eventDate.toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}
+            <strong>📅 Fecha:</strong> {formatEventDateTimeMx(event.eventDate)}
           </p>
           <p>
             <strong>📍 ¿Dónde?:</strong> {event.venue}
@@ -58,9 +74,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
           {event.registrationDeadline ? (
             <p>
               <strong>⏳ Cierre de inscripción:</strong>{" "}
-              {event.registrationDeadline.toLocaleString("es-MX", {
-                timeZone: "America/Mexico_City",
-              })}
+              {formatEventDateTimeMx(event.registrationDeadline)}
             </p>
           ) : null}
           <p className="hint">
@@ -100,6 +114,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
                     </span>
                     {open && !competition.full ? (
                       <Link
+                        className="button ghost"
                         href={
                           competition.mode === "team"
                             ? `/eventos/${eventId}/inscripcion/team?competitionId=${competition.id}`
@@ -127,7 +142,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
             </Link>
           </p>
         ) : null}
-      </div>
+      </article>
     </div>
   );
 }

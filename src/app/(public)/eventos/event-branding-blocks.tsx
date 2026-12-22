@@ -21,7 +21,12 @@ export function EventSponsorsAndFooter({ branding }: { branding: ResolvedEventBr
             {branding.sponsors.map((sponsor, index) => {
               const content = (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={sponsor.imageDataUrl} alt={sponsor.name || `Patrocinador ${index + 1}`} />
+                <img
+                  src={sponsor.imageDataUrl}
+                  alt={sponsor.name || `Patrocinador ${index + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                />
               );
               return sponsor.url ? (
                 <a key={`${sponsor.name}-${index}`} href={sponsor.url} target="_blank" rel="noreferrer">
