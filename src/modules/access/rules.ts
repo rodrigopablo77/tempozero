@@ -44,6 +44,7 @@ export function isOrganizerBlockedSection(pathname: string): boolean {
     "/admin/events",
     "/admin/coupons",
     "/admin/import-export",
+    "/admin/analytics",
   ];
   return !allowed.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }

@@ -10,11 +10,12 @@ export default async function AnalyticsPage() {
   const analytics = await getOrganizationAnalytics(session.organizationId);
   const maxEventCount = Math.max(1, ...analytics.byEvent.map((item) => item.count));
   const maxSponsorCount = Math.max(1, ...analytics.bySponsor.map((item) => item.count));
+  const title = session.role === "organizer" ? "Analítica Organizador" : "Analítica";
 
   return (
     <div className="stack">
       <PageIntro
-        title="Analítica"
+        title={title}
         lede="Contador de participantes por evento y comparación de inscritos que llegaron por el link de un patrocinador."
       />
 
