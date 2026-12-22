@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { canManageOrgContent } from "@/modules/access/rules";
 import { listOrganizationEvents } from "@/modules/events/crud";
 import { importRegistrationsToEvent } from "@/modules/events/participants-import";
+import { importCouponsFromExcel, importEventsFromExcel } from "@/modules/import-export/master-data";
 import {
   countParticipantProfiles,
   importParticipantProfilesFromExcel,
@@ -56,6 +57,56 @@ export default async function ImportExportPage({
     );
   }
 
+  async function importEventsMasterExcel(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona un archivo Excel (.xlsx).")}`);
+    }
+    const name = file.name.toLowerCase();
+    if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
+      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo debe ser .xlsx o .xls.")}`);
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo no puede superar 8 MB.")}`);
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const result = await importEventsFromExcel(current.organizationId, buffer);
+    if (!result.ok) {
+      redirect(`/admin/import-export?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect(
+      `/admin/import-export?ok=1&imported=${encodeURIComponent(String(result.imported))}&skipped=${encodeURIComponent(String(result.skipped))}`,
+    );
+  }
+
+  async function importCouponsMasterExcel(formData: FormData) {
+    "use server";
+    const current = await auth();
+    if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona un archivo Excel (.xlsx).")}`);
+    }
+    const name = file.name.toLowerCase();
+    if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
+      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo debe ser .xlsx o .xls.")}`);
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo no puede superar 8 MB.")}`);
+    }
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const result = await importCouponsFromExcel(current.organizationId, buffer);
+    if (!result.ok) {
+      redirect(`/admin/import-export?error=${encodeURIComponent(result.message)}`);
+    }
+    redirect(
+      `/admin/import-export?ok=1&imported=${encodeURIComponent(String(result.imported))}&skipped=${encodeURIComponent(String(result.skipped))}`,
+    );
+  }
+
   async function importExcel(formData: FormData) {
     "use server";
     const current = await auth();
@@ -89,7 +140,7 @@ export default async function ImportExportPage({
     <div className="stack">
       <PageIntro
         title="Import / Export"
-        lede="Carga participantes a un evento con el layout Tempozero, o administra el directorio de contactos."
+        lede="Importa y exporta datos maestros (contactos, eventos y cupones) o carga participantes a un evento."
       />
 
       {query.error ? <p className="error">{query.error}</p> : null}
@@ -134,6 +185,58 @@ export default async function ImportExportPage({
           <button type="submit">Cargar participantes al evento</button>
         </form>
       </section>
+
+      <div className="cards-2">
+        <section className="card stack">
+          <h2>Eventos</h2>
+          <p className="hint">
+            Exporta tus eventos o importa nuevos borradores desde Excel. Columnas: Nombre, Fecha, Lugar, Google Maps,
+            Gratuito (si/no), Descripción.
+          </p>
+          <div className="inline-actions">
+            <a className="button ghost" href="/admin/import-export/events/export">
+              Exportar eventos (.xlsx)
+            </a>
+          </div>
+          <form action={importEventsMasterExcel} className="stack" encType="multipart/form-data">
+            <label>
+              Archivo Excel de eventos
+              <input
+                name="file"
+                type="file"
+                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                required
+              />
+            </label>
+            <button type="submit">Importar eventos</button>
+          </form>
+        </section>
+
+        <section className="card stack">
+          <h2>Cupones</h2>
+          <p className="hint">
+            Exporta los cupones actuales o importa nuevos desde Excel. Columnas: Código, Tipo (percent/fixed), Valor,
+            Descripción, Límite, Vence (YYYY-MM-DD).
+          </p>
+          <div className="inline-actions">
+            <a className="button ghost" href="/admin/coupons/export">
+              Exportar cupones (.xls)
+            </a>
+          </div>
+          <form action={importCouponsMasterExcel} className="stack" encType="multipart/form-data">
+            <label>
+              Archivo Excel de cupones
+              <input
+                name="file"
+                type="file"
+                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                required
+              />
+            </label>
+            <button type="submit">Importar cupones</button>
+          </form>
+        </section>
+      </div>
 
       {isAdmin ? (
       <>

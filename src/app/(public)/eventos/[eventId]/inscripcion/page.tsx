@@ -5,7 +5,7 @@ import { listAddOns, visibleAddOnsForCompetition } from "@/modules/events/add-on
 import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
 import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
-import { findSponsorById } from "@/modules/events/branding-shared";
+import { findSponsorById, SPONSOR_ANSWER_KEY } from "@/modules/events/branding-shared";
 import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
 import {
   APPAREL_ANSWER_KEY,
@@ -141,6 +141,10 @@ export default async function InscripcionPage({
       if (Object.keys(apparelCheck.apparel).length > 0) {
         answers[APPAREL_ANSWER_KEY] = apparelCheck.apparel;
       }
+      const sponsorMatch = findSponsorById(resolveEventBranding(event?.branding).sponsors, query.sponsor);
+      if (sponsorMatch?.id) {
+        answers[SPONSOR_ANSWER_KEY] = sponsorMatch.id;
+      }
       const selections = currentAddOns.flatMap((addOn) => {
         const chosen = draft.addOns?.[addOn.id];
         if (!chosen) return [];
@@ -226,18 +230,20 @@ export default async function InscripcionPage({
   const sponsorLogoUrl = activeSponsor?.imageDataUrl || null;
 
   return (
-    <>
+    <div
+      className={`stack register-page event-theme-${branding.theme}`}
+      style={brandingCssVars(branding)}
+    >
       {sponsorLogoUrl ? (
-        <div
-          className="sponsor-page-backdrop"
-          aria-hidden="true"
-          style={{ backgroundImage: `url("${sponsorLogoUrl}")` }}
-        />
+        <div className="sponsor-form-banner">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={sponsorLogoUrl}
+            alt={activeSponsor?.name || "Patrocinador"}
+          />
+          {activeSponsor?.name ? <span className="hint">{activeSponsor.name}</span> : null}
+        </div>
       ) : null}
-      <div
-        className={`stack register-page event-theme-${branding.theme}${sponsorLogoUrl ? " has-sponsor-bg" : ""}`}
-        style={brandingCssVars(branding)}
-      >
       <header>
         <p className="hint">
           <Link href={`/eventos/${eventId}`}>{event.name}</Link>
@@ -318,6 +324,5 @@ export default async function InscripcionPage({
         </p>
       ) : null}
     </div>
-    </>
   );
 }

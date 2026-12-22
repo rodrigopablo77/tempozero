@@ -1,107 +1,100 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { getOrganizationAnalytics } from "@/modules/analytics/registrations";
 import { PageIntro } from "../listing";
 
-const breakdown = [
-  "Vistas de evento",
-  "Visitas a inscripción",
-  "Visitas a la página principal",
-  "Inscripciones completadas",
-  "Vistas de resultados",
-  "Vistas de noticias",
-  "Vistas de fotos",
-];
+export default async function AnalyticsPage() {
+  const session = await auth();
+  if (!session?.organizationId) redirect("/admin/elegir");
 
-export default function AnalyticsPage() {
+  const analytics = await getOrganizationAnalytics(session.organizationId);
+  const maxEventCount = Math.max(1, ...analytics.byEvent.map((item) => item.count));
+  const maxSponsorCount = Math.max(1, ...analytics.bySponsor.map((item) => item.count));
+
   return (
     <div className="stack">
-      <PageIntro title="Analítica" lede="Visitas e inscripciones de la organización. La función está apagada, así que las cifras quedan en cero." />
-      <p className="banner">Esta función es de pago. No cambia los accesos del panel mientras siga apagada.</p>
-      <section className="card stack">
-        <details>
-          <summary>Qué significa cada métrica</summary>
-          <p>Una vista cuenta una página. Un visitante cuenta una persona distinta. El embudo sigue a quien vio un evento, abrió la inscripción y la completó. Las fotos separan búsquedas y descargas.</p>
-        </details>
-        <form className="filters">
-          <label>
-            Periodo
-            <select defaultValue="30">
-              <option value="7">Últimos 7 días</option>
-              <option value="30">Últimos 30 días</option>
-              <option value="90">Últimos 90 días</option>
-            </select>
-          </label>
-          <label>
-            Evento
-            <select defaultValue="all" disabled>
-              <option value="all">Todos los eventos</option>
-            </select>
-          </label>
-        </form>
+      <PageIntro
+        title="Analítica"
+        lede="Contador de participantes por evento y comparación de inscritos que llegaron por el link de un patrocinador."
+      />
+
+      <section className="card">
         <div className="stats">
           <p className="stat">
-            <strong>0</strong>
-            <span>Vistas totales</span>
+            <strong>{analytics.totalParticipants}</strong>
+            <span>Participantes totales</span>
           </p>
           <p className="stat">
-            <strong>0</strong>
-            <span>Visitantes únicos</span>
+            <strong>{analytics.eventsWithParticipants}</strong>
+            <span>Eventos con inscritos</span>
           </p>
           <p className="stat">
-            <strong>0</strong>
-            <span>Descargas de fotos</span>
-          </p>
-          <p className="stat">
-            <strong>0</strong>
-            <span>Búsquedas de fotos</span>
+            <strong>{analytics.totalSponsorParticipants}</strong>
+            <span>Inscritos vía patrocinador</span>
           </p>
         </div>
       </section>
-      <div className="cards-2">
-        <section className="card">
-          <h2>Tendencia diaria</h2>
-          <p className="empty">Sin visitas en el periodo elegido.</p>
-        </section>
-        <section className="card">
-          <h2>Embudo de registro</h2>
-          <ul className="feature-list">
-            <li>
-              Visitantes únicos <span>0</span>
-            </li>
-            <li>
-              Vieron un evento <span>0</span>
-            </li>
-            <li>
-              Visitaron la inscripción <span>0</span>
-            </li>
-            <li>
-              Completaron el registro <span>0</span>
-            </li>
-          </ul>
-          <h3>Embudo de fotos</h3>
-          <p className="hint">Búsquedas 0 · Descargas 0</p>
-        </section>
-      </div>
-      <section className="card">
-        <h2>Desglose</h2>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Métrica</th>
-                <th scope="col">Vistas totales</th>
-                <th scope="col">Visitantes únicos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakdown.map((metric) => (
-                <tr key={metric}>
-                  <td>{metric}</td>
-                  <td>0</td>
-                  <td>0</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+
+      <section className="card stack">
+        <h2>Participantes por evento</h2>
+        {analytics.byEvent.length === 0 ? (
+          <p className="empty">Aún no hay eventos registrados en la organización.</p>
+        ) : (
+          <div className="analytics-bars" role="list" aria-label="Gráfica de participantes por evento">
+            {analytics.byEvent.map((item) => {
+              const pct = Math.round((item.count / maxEventCount) * 100);
+              return (
+                <div key={item.eventId} className="analytics-bar-row" role="listitem">
+                  <div className="analytics-bar-head">
+                    <span>{item.eventName}</span>
+                    <strong>{item.count}</strong>
+                  </div>
+                  <div className="analytics-bar-track">
+                    <div
+                      className="analytics-bar-fill"
+                      style={{ width: `${item.count > 0 ? Math.max(pct, 4) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="card stack">
+        <h2>Comparativa de inscritos por patrocinador</h2>
+        {analytics.bySponsor.length === 0 ? (
+          <p className="empty">
+            Todavía no hay inscripciones registradas desde el link de un patrocinador (?sponsor=&lt;id&gt;).
+          </p>
+        ) : (
+          <div className="analytics-bars" role="list" aria-label="Gráfica de inscritos por patrocinador">
+            {analytics.bySponsor.map((item) => {
+              const pct = Math.round((item.count / maxSponsorCount) * 100);
+              return (
+                <div
+                  key={`${item.eventId}:${item.sponsorId}`}
+                  className="analytics-bar-row"
+                  role="listitem"
+                >
+                  <div className="analytics-bar-head">
+                    <span>
+                      {item.sponsorName} <span className="hint">· {item.eventName}</span>
+                    </span>
+                    <strong>{item.count}</strong>
+                  </div>
+                  <div className="analytics-bar-track">
+                    <div
+                      className="analytics-bar-fill is-sponsor"
+                      style={{ width: `${Math.max(pct, 4)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );
