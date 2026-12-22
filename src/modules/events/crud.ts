@@ -5,6 +5,7 @@ import {
   buildEventDescriptionTemplate,
   sanitizeDescriptionHtml,
 } from "@/modules/events/description-html";
+import { revalidatePublicEvent } from "@/modules/events/public-event-tag";
 import type { ActionResult, BibScope, EventStatus } from "@/modules/events/types";
 
 export type EventListFilters = {
@@ -135,6 +136,7 @@ export async function updateEvent(
     })
     .where(eq(events.id, eventId));
 
+  revalidatePublicEvent(eventId);
   return { ok: true };
 }
 

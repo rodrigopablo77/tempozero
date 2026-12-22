@@ -3,10 +3,18 @@ import { notFound, redirect } from "next/navigation";
 import { LegalIntroLinks } from "@/components/legal-links";
 import { listAddOns, visibleAddOnsForCompetition } from "@/modules/events/add-ons";
 import { listCompetitionsWithAvailability } from "@/modules/events/competitions";
-import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
 import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding";
 import { findSponsorById, SPONSOR_ANSWER_KEY } from "@/modules/events/branding-shared";
-import { fieldsForCompetition, listFormFields } from "@/modules/events/form";
+import { getPublicEvent, registrationIsOpen } from "@/modules/events/crud";
+import { fieldsForCompetition } from "@/modules/events/form";
+import {
+  getCachedAddOns,
+  getCachedCompetitions,
+  getCachedEnabledMethods,
+  getCachedFormFields,
+  getCachedPublicEvent,
+  PUBLIC_EVENT_REVALIDATE_SECONDS,
+} from "@/modules/events/public-cache";
 import {
   APPAREL_ANSWER_KEY,
   catalogItem,
@@ -16,9 +24,10 @@ import {
 } from "@/modules/events/included-items";
 import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { registerParticipant } from "@/modules/events/register";
-import { listEnabledEventMethods } from "@/modules/payments/totals";
 import type { ParticipantGender } from "@/modules/events/types";
 import { RegistrationForm } from "../../registration-form";
+
+export const revalidate = PUBLIC_EVENT_REVALIDATE_SECONDS;
 
 export default async function InscripcionPage({
   params,
@@ -38,7 +47,7 @@ export default async function InscripcionPage({
 }) {
   const { eventId } = await params;
   const query = await searchParams;
-  const event = await getPublicEvent(eventId);
+  const event = await getCachedPublicEvent(eventId);
   if (!event) notFound();
   if (!registrationIsOpen(event)) {
     return (
@@ -50,7 +59,7 @@ export default async function InscripcionPage({
     );
   }
 
-  const allComps = await listCompetitionsWithAvailability(eventId);
+  const allComps = await getCachedCompetitions(eventId);
   const individualComps = allComps.filter((c) => c.mode === "individual");
   const teamComps = allComps.filter((c) => c.mode === "team");
   const selectedId = query.competitionId ?? individualComps[0]?.id ?? teamComps[0]?.id ?? "";
@@ -60,15 +69,15 @@ export default async function InscripcionPage({
   }
   const selected = individualComps.find((c) => c.id === selectedId) ?? null;
   const scopedFields = selected
-    ? fieldsForCompetition(await listFormFields(eventId), selected.id)
+    ? fieldsForCompetition(await getCachedFormFields(eventId), selected.id)
     : [];
   const fields = scopedFields.filter((field) => field.section !== "payment");
-  const transferEnabled = (await listEnabledEventMethods(eventId)).includes("transfer");
+  const transferEnabled = (await getCachedEnabledMethods(eventId)).includes("transfer");
   const paymentFields = transferEnabled
     ? scopedFields.filter((field) => field.section === "payment")
     : [];
   const addOns = selected
-    ? visibleAddOnsForCompetition(await listAddOns(eventId), selected.id)
+    ? visibleAddOnsForCompetition(await getCachedAddOns(eventId), selected.id)
     : [];
   const compsForForm = allComps.map((competition) => ({
     id: competition.id,

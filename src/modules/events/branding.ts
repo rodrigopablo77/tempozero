@@ -7,6 +7,7 @@ import {
   MAX_SPONSORS,
   SPONSOR_IMAGE_TYPES,
 } from "@/modules/events/branding-shared";
+import { revalidatePublicEvent } from "@/modules/events/public-event-tag";
 import type { ActionResult } from "@/modules/events/types";
 
 export { MAX_SPONSORS } from "@/modules/events/branding-shared";
@@ -148,5 +149,6 @@ export async function saveEventBranding(
   };
 
   await db.update(events).set({ branding }).where(eq(events.id, eventId));
+  revalidatePublicEvent(eventId);
   return { ok: true };
 }

@@ -3,7 +3,11 @@ import { auth } from "@/lib/auth";
 import { canManageOrgContent } from "@/modules/access/rules";
 import { listOrganizationEvents } from "@/modules/events/crud";
 import { importRegistrationsToEvent } from "@/modules/events/participants-import";
-import { importCouponsFromExcel, importEventsFromExcel } from "@/modules/import-export/master-data";
+import {
+  excelBufferFromForm,
+  importCouponsFromExcel,
+  importEventsFromExcel,
+} from "@/modules/import-export/master-data";
 import {
   countParticipantProfiles,
   importParticipantProfilesFromExcel,
@@ -33,22 +37,14 @@ export default async function ImportExportPage({
     const current = await auth();
     if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
     const eventId = String(formData.get("eventId") ?? "");
-    const file = formData.get("file");
     if (!eventId) {
       redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona el evento.")}`);
     }
-    if (!(file instanceof File) || file.size === 0) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona un archivo Excel (.xlsx).")}`);
+    const upload = await excelBufferFromForm(formData.get("file"));
+    if (!upload.ok) {
+      redirect(`/admin/import-export?error=${encodeURIComponent(upload.message)}`);
     }
-    const name = file.name.toLowerCase();
-    if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo debe ser .xlsx o .xls.")}`);
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo no puede superar 8 MB.")}`);
-    }
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await importRegistrationsToEvent(eventId, current.organizationId, buffer);
+    const result = await importRegistrationsToEvent(eventId, current.organizationId, upload.buffer);
     if (!result.ok) {
       redirect(`/admin/import-export?error=${encodeURIComponent(result.message)}`);
     }
@@ -61,19 +57,11 @@ export default async function ImportExportPage({
     "use server";
     const current = await auth();
     if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
-    const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona un archivo Excel (.xlsx).")}`);
+    const upload = await excelBufferFromForm(formData.get("file"));
+    if (!upload.ok) {
+      redirect(`/admin/import-export?error=${encodeURIComponent(upload.message)}`);
     }
-    const name = file.name.toLowerCase();
-    if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo debe ser .xlsx o .xls.")}`);
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo no puede superar 8 MB.")}`);
-    }
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await importEventsFromExcel(current.organizationId, buffer);
+    const result = await importEventsFromExcel(current.organizationId, upload.buffer);
     if (!result.ok) {
       redirect(`/admin/import-export?error=${encodeURIComponent(result.message)}`);
     }
@@ -86,19 +74,11 @@ export default async function ImportExportPage({
     "use server";
     const current = await auth();
     if (!current?.organizationId || !canManageOrgContent(current.role)) redirect("/admin");
-    const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona un archivo Excel (.xlsx).")}`);
+    const upload = await excelBufferFromForm(formData.get("file"));
+    if (!upload.ok) {
+      redirect(`/admin/import-export?error=${encodeURIComponent(upload.message)}`);
     }
-    const name = file.name.toLowerCase();
-    if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo debe ser .xlsx o .xls.")}`);
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo no puede superar 8 MB.")}`);
-    }
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await importCouponsFromExcel(current.organizationId, buffer);
+    const result = await importCouponsFromExcel(current.organizationId, upload.buffer);
     if (!result.ok) {
       redirect(`/admin/import-export?error=${encodeURIComponent(result.message)}`);
     }
@@ -114,20 +94,11 @@ export default async function ImportExportPage({
       redirect("/admin");
     }
 
-    const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("Selecciona un archivo Excel (.xlsx).")}`);
+    const upload = await excelBufferFromForm(formData.get("file"));
+    if (!upload.ok) {
+      redirect(`/admin/import-export?error=${encodeURIComponent(upload.message)}`);
     }
-    const name = file.name.toLowerCase();
-    if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo debe ser .xlsx o .xls.")}`);
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      redirect(`/admin/import-export?error=${encodeURIComponent("El archivo no puede superar 8 MB.")}`);
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await importParticipantProfilesFromExcel(buffer);
+    const result = await importParticipantProfilesFromExcel(upload.buffer);
     if (!result.ok) {
       redirect(`/admin/import-export?error=${encodeURIComponent(result.message)}`);
     }

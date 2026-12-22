@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { competitions, events } from "@/db/schema/events";
+import { revalidatePublicEvent } from "@/modules/events/public-event-tag";
 import type { ActionResult } from "@/modules/events/types";
 
 export type PublishBlockers = {
@@ -60,6 +61,7 @@ export async function publishEvent(
   }
 
   await db.update(events).set({ status: "published" }).where(eq(events.id, eventId));
+  revalidatePublicEvent(eventId);
   return { ok: true };
 }
 
@@ -76,6 +78,7 @@ export async function cancelEvent(
     .update(events)
     .set({ status: "cancelled", registrationOpen: false })
     .where(eq(events.id, eventId));
+  revalidatePublicEvent(eventId);
   return { ok: true };
 }
 
@@ -93,5 +96,6 @@ export async function setRegistrationOpen(
     return { ok: false, message: "Solo un evento publicado puede abrir la inscripción." };
   }
   await db.update(events).set({ registrationOpen: open }).where(eq(events.id, eventId));
+  revalidatePublicEvent(eventId);
   return { ok: true };
 }

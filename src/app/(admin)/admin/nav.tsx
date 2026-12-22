@@ -23,6 +23,11 @@ const items: Array<{ href: string; label: string; paid?: boolean; roles: OrgRole
   { href: "/admin/administracion", label: "Administración", roles: ["admin"] },
   { href: "/admin/communications", label: "Comunicaciones", paid: true, roles: ["admin"] },
   { href: "/admin/analytics", label: "Analítica", paid: true, roles: ["admin"] },
+  {
+    href: "/admin/organizer/analytics",
+    label: "Analítica Organizador",
+    roles: ["organizer"],
+  },
   { href: "/admin/billing", label: "Facturación", roles: ["admin"] },
   { href: "/admin/settings", label: "Configuración", roles: ["admin"] },
   {
