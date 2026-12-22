@@ -4,15 +4,11 @@ import { brandingCssVars, resolveEventBranding } from "@/modules/events/branding
 import { eventBannerPath } from "@/modules/events/event-image";
 import { descriptionHtmlForDisplay } from "@/modules/events/description-html";
 import { includedItemLabels } from "@/modules/events/included-items";
-import {
-  getCachedCompetitions,
-  getCachedPublicEvent,
-  PUBLIC_EVENT_REVALIDATE_SECONDS,
-} from "@/modules/events/public-cache";
+import { getCachedCompetitions, getCachedPublicEvent } from "@/modules/events/public-cache";
 import { registrationIsOpen } from "@/modules/events/crud";
 import { EventSponsorsAndFooter } from "../event-branding-blocks";
 
-export const revalidate = PUBLIC_EVENT_REVALIDATE_SECONDS;
+export const revalidate = 60;
 
 function formatEventDateTimeMx(value: Date) {
   return value.toLocaleString("es-MX", { timeZone: "America/Mexico_City" });
