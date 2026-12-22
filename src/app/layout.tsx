@@ -4,6 +4,7 @@ import "./globals.css";
 import { hasDatabase } from "@/db/client";
 import { organizationFromRequestHost } from "@/lib/tenant";
 import { getSiteSettings, themeStyleVars } from "@/modules/site/settings";
+import { Analytics } from "@vercel/analytics/next";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap";
@@ -35,7 +36,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       </head>
-      <body style={theme as CSSProperties | undefined}>{children}</body>
+      <body style={theme as CSSProperties | undefined}>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
