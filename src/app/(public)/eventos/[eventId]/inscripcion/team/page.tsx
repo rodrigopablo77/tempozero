@@ -2,18 +2,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LegalIntroLinks } from "@/components/legal-links";
 import { registrationIsOpen } from "@/modules/events/crud";
-import {
-  getCachedCompetitions,
-  getCachedPublicEvent,
-  PUBLIC_EVENT_REVALIDATE_SECONDS,
-} from "@/modules/events/public-cache";
+import { getCachedCompetitions, getCachedPublicEvent } from "@/modules/events/public-cache";
 import { registerTeam } from "@/modules/events/teams";
 import type { ParticipantGender, ParticipantInput } from "@/modules/events/types";
 import { GUARDIAN_ANSWER_KEY } from "@/modules/events/minor";
 import { WaiverDownloadButton } from "../../../waiver-download-button";
 import { BirthDateWithGuardian } from "../../../birth-date-with-guardian";
 
-export const revalidate = PUBLIC_EVENT_REVALIDATE_SECONDS;
+export const revalidate = 60;
 
 function memberFromForm(formData: FormData, index: number): ParticipantInput {
   const guardianName = String(formData.get(`guardianName_${index}`) ?? "").trim();

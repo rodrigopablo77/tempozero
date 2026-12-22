@@ -13,7 +13,6 @@ import {
   getCachedEnabledMethods,
   getCachedFormFields,
   getCachedPublicEvent,
-  PUBLIC_EVENT_REVALIDATE_SECONDS,
 } from "@/modules/events/public-cache";
 import {
   APPAREL_ANSWER_KEY,
@@ -27,7 +26,7 @@ import { registerParticipant } from "@/modules/events/register";
 import type { ParticipantGender } from "@/modules/events/types";
 import { RegistrationForm } from "../../registration-form";
 
-export const revalidate = PUBLIC_EVENT_REVALIDATE_SECONDS;
+export const revalidate = 60;
 
 export default async function InscripcionPage({
   params,
