@@ -3,6 +3,7 @@ export const MAX_SPONSORS = 36;
 
 export const SPONSOR_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 export const MAX_SPONSOR_IMAGE_BYTES = 2 * 1024 * 1024;
+export const SPONSOR_ANSWER_KEY = "_sponsorId";
 
 export type EventSponsorDraft = {
   id?: string;
