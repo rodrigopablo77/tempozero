@@ -64,7 +64,10 @@ export default async function InscripcionPage({
   const selectedId = query.competitionId ?? individualComps[0]?.id ?? teamComps[0]?.id ?? "";
   const selectedAll = allComps.find((c) => c.id === selectedId) ?? null;
   if (selectedAll?.mode === "team") {
-    redirect(`/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(selectedAll.id)}`);
+    const sponsorQuery = query.sponsor ? `&sponsor=${encodeURIComponent(query.sponsor)}` : "";
+    redirect(
+      `/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(selectedAll.id)}${sponsorQuery}`,
+    );
   }
   const selected = individualComps.find((c) => c.id === selectedId) ?? null;
   const scopedFields = selected
@@ -100,6 +103,8 @@ export default async function InscripcionPage({
   async function submit(formData: FormData) {
     "use server";
     const competitionId = String(formData.get("competitionId") ?? "");
+    const sponsorFromForm = String(formData.get("sponsor") ?? query.sponsor ?? "");
+    const sponsorQuery = sponsorFromForm ? `&sponsor=${encodeURIComponent(sponsorFromForm)}` : "";
     const acceptedTerms = formData.get("acceptedTerms") === "on";
     const acceptedWaiver = formData.get("acceptedWaiver") === "on";
     let drafts: Array<{
@@ -122,14 +127,16 @@ export default async function InscripcionPage({
     }
     if (drafts.length === 0) {
       redirect(
-        `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent("Agrega al menos un participante.")}`,
+        `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent("Agrega al menos un participante.")}${sponsorQuery}`,
       );
     }
 
     const currentComps = await listCompetitionsWithAvailability(eventId);
     const competition = currentComps.find((row) => row.id === competitionId);
     if (!competition) {
-      redirect(`/eventos/${eventId}/inscripcion?error=${encodeURIComponent("No se encontró la competencia.")}`);
+      redirect(
+        `/eventos/${eventId}/inscripcion?error=${encodeURIComponent("No se encontró la competencia.")}${sponsorQuery}`,
+      );
     }
     const included = parseIncludedItems(competition.includedItems);
     const currentAddOns = visibleAddOnsForCompetition(await listAddOns(eventId), competitionId);
@@ -143,13 +150,13 @@ export default async function InscripcionPage({
       const apparelCheck = validateApparelSelections(included, draft.apparel ?? {});
       if (!apparelCheck.ok) {
         redirect(
-          `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(`Participante ${index + 1}: ${apparelCheck.message}`)}`,
+          `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(`Participante ${index + 1}: ${apparelCheck.message}`)}${sponsorQuery}`,
         );
       }
       if (Object.keys(apparelCheck.apparel).length > 0) {
         answers[APPAREL_ANSWER_KEY] = apparelCheck.apparel;
       }
-      const sponsorMatch = findSponsorById(resolveEventBranding(event?.branding).sponsors, query.sponsor);
+      const sponsorMatch = findSponsorById(resolveEventBranding(event?.branding).sponsors, sponsorFromForm);
       if (sponsorMatch?.id) {
         answers[SPONSOR_ANSWER_KEY] = sponsorMatch.id;
       }
@@ -179,7 +186,7 @@ export default async function InscripcionPage({
       });
       if (!result.ok) {
         redirect(
-          `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(`Participante ${index + 1}: ${result.message}`)}`,
+          `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(`Participante ${index + 1}: ${result.message}`)}${sponsorQuery}`,
         );
       }
       created.push(result);
@@ -283,7 +290,11 @@ export default async function InscripcionPage({
                 {competition.full ? (
                   <span className="badge">Llena</span>
                 ) : (
-                  <Link href={`/eventos/${eventId}/inscripcion/team?competitionId=${competition.id}`}>
+                  <Link
+                    href={`/eventos/${eventId}/inscripcion/team?competitionId=${competition.id}${
+                      query.sponsor ? `&sponsor=${encodeURIComponent(query.sponsor)}` : ""
+                    }`}
+                  >
                     Inscribir equipo
                   </Link>
                 )}
@@ -322,13 +333,21 @@ export default async function InscripcionPage({
             options: addOn.options,
           }))}
           apparelItems={apparelItems}
+          sponsorId={activeSponsor?.id ?? ""}
           action={submit}
         />
       )}
       {teamComps.length > 0 && individualComps.length > 0 ? (
         <p className="hint">
           También puedes ir directo a{" "}
-          <Link href={`/eventos/${eventId}/inscripcion/team`}>inscripción por equipo</Link>.
+          <Link
+            href={`/eventos/${eventId}/inscripcion/team${
+              query.sponsor ? `?sponsor=${encodeURIComponent(query.sponsor)}` : ""
+            }`}
+          >
+            inscripción por equipo
+          </Link>
+          .
         </p>
       ) : null}
     </div>
