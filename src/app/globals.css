@@ -143,6 +143,35 @@ p {
   object-fit: contain;
 }
 
+.analytics-filters {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.analytics-filters h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.analytics-filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.analytics-chart {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+}
+
+.analytics-chart table {
+  width: 100%;
+}
+
 .analytics-bars {
   display: grid;
   gap: 0.85rem;

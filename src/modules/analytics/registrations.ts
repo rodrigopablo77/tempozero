@@ -4,6 +4,8 @@ import { competitions, events, registrations, type EventBranding } from "@/db/sc
 import { resolveEventBranding } from "@/modules/events/branding";
 import { SPONSOR_ANSWER_KEY } from "@/modules/events/branding-shared";
 
+export type AnalyticsStatusFilter = "all" | "pending_payment" | "confirmed";
+
 export type EventParticipantStat = {
   eventId: string;
   eventName: string;
@@ -26,9 +28,19 @@ export type OrganizationAnalytics = {
   bySponsor: SponsorParticipantStat[];
 };
 
+export function parseAnalyticsStatusFilter(value: string | undefined): AnalyticsStatusFilter {
+  if (value === "pending_payment" || value === "confirmed") return value;
+  return "all";
+}
+
 export function summarizeRegistrationAnalytics(
   eventRows: Array<{ id: string; name: string; branding: EventBranding | null }>,
-  registrationRows: Array<{ eventId: string; answers: Record<string, unknown> | null }>,
+  registrationRows: Array<{
+    eventId: string;
+    answers: Record<string, unknown> | null;
+    status?: string | null;
+  }>,
+  statusFilter: AnalyticsStatusFilter = "all",
 ): OrganizationAnalytics {
   const eventMap = new Map<string, { name: string; sponsors: Map<string, string>; count: number }>();
   for (const row of eventRows) {
@@ -44,6 +56,7 @@ export function summarizeRegistrationAnalytics(
   let totalSponsorParticipants = 0;
 
   for (const reg of registrationRows) {
+    if (statusFilter !== "all" && reg.status !== statusFilter) continue;
     const eventEntry = eventMap.get(reg.eventId);
     if (!eventEntry) continue;
     eventEntry.count += 1;
@@ -86,7 +99,10 @@ export function summarizeRegistrationAnalytics(
   };
 }
 
-export async function getOrganizationAnalytics(organizationId: string): Promise<OrganizationAnalytics> {
+export async function getOrganizationAnalytics(
+  organizationId: string,
+  statusFilter: AnalyticsStatusFilter = "all",
+): Promise<OrganizationAnalytics> {
   const db = getDb();
   const eventRows = await db
     .select({ id: events.id, name: events.name, branding: events.branding })
@@ -107,11 +123,12 @@ export async function getOrganizationAnalytics(organizationId: string): Promise<
     .select({
       eventId: competitions.eventId,
       answers: registrations.answers,
+      status: registrations.status,
     })
     .from(registrations)
     .innerJoin(competitions, eq(registrations.competitionId, competitions.id))
     .innerJoin(events, eq(competitions.eventId, events.id))
     .where(and(eq(events.organizationId, organizationId), ne(registrations.status, "cancelled")));
 
-  return summarizeRegistrationAnalytics(eventRows, registrationRows);
+  return summarizeRegistrationAnalytics(eventRows, registrationRows, statusFilter);
 }

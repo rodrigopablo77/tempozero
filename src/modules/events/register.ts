@@ -8,6 +8,7 @@ import { registrationIsOpen } from "@/modules/events/crud";
 import { GENDER_ANSWER_KEY, parseGender } from "@/modules/events/category-eligibility";
 import { sendRegistrationConfirmationEmail } from "@/modules/events/confirmation-email";
 import { fieldsForCompetition, listFormFields, validateCustomAnswers } from "@/modules/events/form";
+import { SPONSOR_ANSWER_KEY } from "@/modules/events/branding-shared";
 import { APPAREL_ANSWER_KEY } from "@/modules/events/included-items";
 import type { ActionResult, DocumentType, ParticipantGender, ParticipantInput } from "@/modules/events/types";
 import { GUARDIAN_ANSWER_KEY, isMinorBirthDate } from "@/modules/events/minor";
@@ -123,6 +124,10 @@ export async function registerParticipant(
   const guardianName = participant.answers?.[GUARDIAN_ANSWER_KEY];
   if (typeof guardianName === "string" && guardianName.trim()) {
     answersWithGender[GUARDIAN_ANSWER_KEY] = guardianName.trim();
+  }
+  const sponsorId = participant.answers?.[SPONSOR_ANSWER_KEY];
+  if (typeof sponsorId === "string" && sponsorId.trim()) {
+    answersWithGender[SPONSOR_ANSWER_KEY] = sponsorId.trim();
   }
 
   try {
@@ -487,6 +492,17 @@ export async function updateEventRegistration(
       answers: {
         ...cleanedAnswers,
         [GENDER_ANSWER_KEY]: participant.gender,
+        ...(typeof existing.answers?.[SPONSOR_ANSWER_KEY] === "string" &&
+        existing.answers[SPONSOR_ANSWER_KEY].trim()
+          ? { [SPONSOR_ANSWER_KEY]: existing.answers[SPONSOR_ANSWER_KEY].trim() }
+          : {}),
+        ...(existing.answers?.[APPAREL_ANSWER_KEY] && typeof existing.answers[APPAREL_ANSWER_KEY] === "object"
+          ? { [APPAREL_ANSWER_KEY]: existing.answers[APPAREL_ANSWER_KEY] }
+          : {}),
+        ...(typeof existing.answers?.[GUARDIAN_ANSWER_KEY] === "string" &&
+        existing.answers[GUARDIAN_ANSWER_KEY].trim()
+          ? { [GUARDIAN_ANSWER_KEY]: existing.answers[GUARDIAN_ANSWER_KEY].trim() }
+          : {}),
       },
     })
     .where(eq(registrations.id, registrationId));

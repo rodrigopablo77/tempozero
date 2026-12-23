@@ -76,6 +76,7 @@ export function RegistrationForm({
   paymentHtml = null,
   addOns,
   apparelItems = [],
+  sponsorId = "",
   action,
 }: {
   eventId: string;
@@ -87,6 +88,7 @@ export function RegistrationForm({
   paymentHtml?: string | null;
   addOns: AddOnOption[];
   apparelItems?: ApparelOption[];
+  sponsorId?: string;
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const eventDate = useMemo(() => new Date(eventDateIso), [eventDateIso]);
@@ -529,6 +531,7 @@ export function RegistrationForm({
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="photoKey" value={photoKey} />
       <input type="hidden" name="competitionId" value={selectedCompetitionId} />
+      {sponsorId ? <input type="hidden" name="sponsor" value={sponsorId} /> : null}
       <input type="hidden" name="participantsJson" value={step === "legal" ? JSON.stringify(drafts) : ""} />
 
       <nav aria-label="Progreso de la inscripción">
@@ -552,14 +555,15 @@ export function RegistrationForm({
             onChange={(event) => {
               const chosen = competitions.find((competition) => competition.id === event.target.value);
               if (!chosen) return;
+              const sponsorQuery = sponsorId ? `&sponsor=${encodeURIComponent(sponsorId)}` : "";
               if (chosen.mode === "team") {
                 window.location.assign(
-                  `/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(chosen.id)}`,
+                  `/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(chosen.id)}${sponsorQuery}`,
                 );
                 return;
               }
               window.location.assign(
-                `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(chosen.id)}`,
+                `/eventos/${eventId}/inscripcion?competitionId=${encodeURIComponent(chosen.id)}${sponsorQuery}`,
               );
             }}
           >

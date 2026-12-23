@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LegalIntroLinks } from "@/components/legal-links";
 import { registrationIsOpen } from "@/modules/events/crud";
+import { resolveEventBranding } from "@/modules/events/branding";
+import { findSponsorById, SPONSOR_ANSWER_KEY } from "@/modules/events/branding-shared";
 import { getCachedCompetitions, getCachedPublicEvent } from "@/modules/events/public-cache";
 import { registerTeam } from "@/modules/events/teams";
 import type { ParticipantGender, ParticipantInput } from "@/modules/events/types";
@@ -11,8 +13,11 @@ import { BirthDateWithGuardian } from "../../../birth-date-with-guardian";
 
 export const revalidate = 60;
 
-function memberFromForm(formData: FormData, index: number): ParticipantInput {
+function memberFromForm(formData: FormData, index: number, sponsorId: string): ParticipantInput {
   const guardianName = String(formData.get(`guardianName_${index}`) ?? "").trim();
+  const answers: Record<string, unknown> = {};
+  if (guardianName) answers[GUARDIAN_ANSWER_KEY] = guardianName;
+  if (sponsorId) answers[SPONSOR_ANSWER_KEY] = sponsorId;
   return {
     email: String(formData.get(`email_${index}`) ?? ""),
     firstName: String(formData.get(`firstName_${index}`) ?? ""),
@@ -21,7 +26,7 @@ function memberFromForm(formData: FormData, index: number): ParticipantInput {
     gender: String(formData.get(`gender_${index}`) ?? "") as ParticipantGender,
     documentType: "other",
     documentNumber: "",
-    answers: guardianName ? { [GUARDIAN_ANSWER_KEY]: guardianName } : undefined,
+    answers: Object.keys(answers).length > 0 ? answers : undefined,
   };
 }
 
@@ -30,7 +35,15 @@ export default async function TeamInscripcionPage({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ competitionId?: string; error?: string; ok?: string; status?: string; registrationId?: string; registrationIds?: string }>;
+  searchParams: Promise<{
+    competitionId?: string;
+    sponsor?: string;
+    error?: string;
+    ok?: string;
+    status?: string;
+    registrationId?: string;
+    registrationIds?: string;
+  }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
@@ -49,12 +62,21 @@ export default async function TeamInscripcionPage({
   const selectedId = query.competitionId ?? comps[0]?.id ?? "";
   const selected = comps.find((c) => c.id === selectedId) ?? null;
   const slots = selected?.teamMinSize ?? 2;
+  const eventSponsors = resolveEventBranding(event.branding).sponsors;
+  const activeSponsor = findSponsorById(eventSponsors, query.sponsor);
+  const sponsorQuery = activeSponsor?.id ? `&sponsor=${encodeURIComponent(activeSponsor.id)}` : "";
 
   async function submit(formData: FormData) {
     "use server";
     const competitionId = String(formData.get("competitionId") ?? "");
     const memberCount = Number(formData.get("memberCount") ?? slots);
-    const members = Array.from({ length: memberCount }, (_, index) => memberFromForm(formData, index));
+    const sponsorMatch = findSponsorById(
+      eventSponsors,
+      String(formData.get("sponsor") ?? query.sponsor ?? ""),
+    );
+    const members = Array.from({ length: memberCount }, (_, index) =>
+      memberFromForm(formData, index, sponsorMatch?.id ?? ""),
+    );
     const result = await registerTeam({
       eventId,
       competitionId,
@@ -65,7 +87,7 @@ export default async function TeamInscripcionPage({
     });
     if (!result.ok) {
       redirect(
-        `/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(result.message)}`,
+        `/eventos/${eventId}/inscripcion/team?competitionId=${encodeURIComponent(competitionId)}&error=${encodeURIComponent(result.message)}${sponsorQuery}`,
       );
     }
     const registrationId = result.registrationIds[0] ?? "";
@@ -116,6 +138,7 @@ export default async function TeamInscripcionPage({
         <p className="empty">No hay competencias de equipo en este evento.</p>
       ) : (
         <form action={submit} className="stack register-form">
+          {activeSponsor?.id ? <input type="hidden" name="sponsor" value={activeSponsor.id} /> : null}
           <div className="register-grid">
             <label className="full">
               Competencia
