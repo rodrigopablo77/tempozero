@@ -10,7 +10,7 @@ import {
   waiverDataFromRegistration,
 } from "@/modules/events/waiver-data";
 import { isMinorBirthDate } from "@/modules/events/minor";
-import { buildWaiverPdf, waiverLines, type WaiverData } from "@/modules/events/waiver-pdf";
+import { buildWaiverPdfDocuments, waiverLines, type WaiverData } from "@/modules/events/waiver-pdf";
 
 export async function GET(request: Request, context: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await context.params;
@@ -20,15 +20,14 @@ export async function GET(request: Request, context: { params: Promise<{ eventId
   const url = new URL(request.url);
   const many = url.searchParams.get("registrationIds");
   if (many) {
-    const lines: string[] = [];
+    const documents: string[][] = [];
     for (const registrationId of many.split(",").map((id) => id.trim()).filter(Boolean).slice(0, 30)) {
       const data = await waiverDataFromRegistration(eventId, registrationId, event);
       if (!data) continue;
-      if (lines.length > 0) lines.push("", "");
-      lines.push(...waiverLines(data));
+      documents.push(waiverLines(data));
     }
-    if (lines.length === 0) return new Response("No se encontró la inscripción.", { status: 404 });
-    return pdfResponse(lines);
+    if (documents.length === 0) return new Response("No se encontró la inscripción.", { status: 404 });
+    return pdfResponse(documents);
   }
 
   const registrationId = url.searchParams.get("registrationId");
@@ -37,7 +36,7 @@ export async function GET(request: Request, context: { params: Promise<{ eventId
     : await waiverFromQuery(eventId, url.searchParams, event);
 
   if (!data) return new Response("No se encontró la inscripción.", { status: 404 });
-  return pdfResponse(waiverLines(data));
+  return pdfResponse([waiverLines(data)]);
 }
 
 type DraftBody = {
@@ -67,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ eventI
   const participants = (body.participants ?? []).slice(0, 30);
   if (participants.length === 0) return new Response("Agrega al menos un participante.", { status: 400 });
 
-  const lines: string[] = [];
+  const documents: string[][] = [];
   for (const person of participants) {
     const params = new URLSearchParams({
       competitionId: body.competitionId ?? "",
@@ -79,14 +78,13 @@ export async function POST(request: Request, context: { params: Promise<{ eventI
       guardianName: person.guardianName ?? "",
       category: person.category ?? "",
     });
-    if (lines.length > 0) lines.push("", "");
-    lines.push(...waiverLines(await waiverFromQuery(eventId, params, event)));
+    documents.push(waiverLines(await waiverFromQuery(eventId, params, event)));
   }
-  return pdfResponse(lines);
+  return pdfResponse(documents);
 }
 
-function pdfResponse(lines: string[]): Response {
-  const pdf = buildWaiverPdf(lines);
+function pdfResponse(documents: string[][]): Response {
+  const pdf = buildWaiverPdfDocuments(documents);
   return new Response(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",

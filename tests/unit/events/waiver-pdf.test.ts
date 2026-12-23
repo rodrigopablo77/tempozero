@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { isMinorBirthDate } from "@/modules/events/minor";
-import { buildConfirmationSummaryLines, buildMinorWaiverLines, buildWaiverLines, buildWaiverPdf } from "@/modules/events/waiver-pdf";
+import {
+  buildConfirmationSummaryLines,
+  buildMinorWaiverLines,
+  buildWaiverLines,
+  buildWaiverPdf,
+  buildWaiverPdfDocuments,
+} from "@/modules/events/waiver-pdf";
 
 describe("carta de exoneración", () => {
   it("incluye evento y participante", () => {
@@ -121,5 +127,39 @@ describe("carta de exoneración", () => {
     const header = new TextDecoder().decode(pdf.slice(0, 8));
     expect(header).toBe("%PDF-1.4");
     expect(new TextDecoder().decode(pdf)).toContain("Carrera Norte");
+  });
+
+  it("genera una carta completa por participante sin mezclarlas en la misma página", () => {
+    const first = buildWaiverLines({
+      eventName: "Carrera Norte",
+      eventDate: "26 de octubre de 2026",
+      venue: "Bosque",
+      competitionName: "10K",
+      firstName: "Ana",
+      lastName: "Lopez",
+      gender: "Femenil",
+      birthDate: "1 de enero de 1990",
+      email: "ana@example.com",
+      category: "LIBRE",
+      issuedAt: "26 de octubre de 2026",
+    });
+    const second = buildWaiverLines({
+      eventName: "Carrera Norte",
+      eventDate: "26 de octubre de 2026",
+      venue: "Bosque",
+      competitionName: "10K",
+      firstName: "Luis",
+      lastName: "Perez",
+      gender: "Varonil",
+      birthDate: "2 de febrero de 1992",
+      email: "luis@example.com",
+      category: "LIBRE",
+      issuedAt: "26 de octubre de 2026",
+    });
+    const pdf = new TextDecoder().decode(buildWaiverPdfDocuments([first, second]));
+    expect(pdf).toContain("/Count 2");
+    expect(pdf).toContain("Ana Lopez");
+    expect(pdf).toContain("Luis Perez");
+    expect(pdf).toContain("NOMBRE Y FIRMA DE CONFORMIDAD");
   });
 });

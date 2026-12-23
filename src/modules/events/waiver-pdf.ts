@@ -114,21 +114,35 @@ export function buildWaiverLines(data: WaiverData): string[] {
 }
 
 export function buildWaiverPdf(lines: string[]): Uint8Array {
-  const wrapped = lines.flatMap((line) => wrapLine(line, 92));
+  return buildWaiverPdfDocuments([lines]);
+}
+
+/** Una carta por participante: cada documento empieza en una página nueva y no se mezcla con otra. */
+export function buildWaiverPdfDocuments(documents: string[][]): Uint8Array {
   const lineHeight = 13;
   const top = 750;
   const bottom = 54;
   const linesPerPage = Math.max(1, Math.floor((top - bottom) / lineHeight));
-  const pages: string[][] = [];
-  for (let index = 0; index < wrapped.length; index += linesPerPage) {
-    pages.push(wrapped.slice(index, index + linesPerPage));
+  const pages: Array<{ lines: string[]; titlePage: boolean }> = [];
+  for (const document of documents) {
+    const wrapped = document.flatMap((line) => wrapLine(line, 92));
+    if (wrapped.length === 0) {
+      pages.push({ lines: [""], titlePage: true });
+      continue;
+    }
+    for (let index = 0; index < wrapped.length; index += linesPerPage) {
+      pages.push({
+        lines: wrapped.slice(index, index + linesPerPage),
+        titlePage: index === 0,
+      });
+    }
   }
-  if (pages.length === 0) pages.push([""]);
+  if (pages.length === 0) pages.push({ lines: [""], titlePage: true });
 
-  const contentStreams = pages.map((pageLines, pageIndex) => {
+  const contentStreams = pages.map((page) => {
     const commands = ["BT", "/F1 10 Tf", `72 ${top} Td`];
-    pageLines.forEach((line, index) => {
-      if (index === 0 && pageIndex === 0) {
+    page.lines.forEach((line, index) => {
+      if (index === 0 && page.titlePage) {
         commands.push("/F1 13 Tf", `(${pdfText(line)}) Tj`, "/F1 10 Tf");
         return;
       }
@@ -147,7 +161,7 @@ export function buildWaiverPdf(lines: string[]): Uint8Array {
   const pageRefs: number[] = [];
   objects.push("<< /Type /Catalog /Pages 2 0 R >>");
   objects.push(""); // placeholder for pages tree
-  pages.forEach((pageLines, index) => {
+  pages.forEach((page, index) => {
     const pageObject = objects.length + 1;
     const contentObject = objects.length + 2;
     pageRefs.push(pageObject);
@@ -156,7 +170,7 @@ export function buildWaiverPdf(lines: string[]): Uint8Array {
     );
     const stream = contentStreams[index]!;
     objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    void pageLines;
+    void page;
   });
   const fontObject = objects.length + 1;
   objects[1] =
